@@ -3277,13 +3277,10 @@ function renderAuth() {
   };
 }
 
-// ══════════════════════════════════════════════════════════════════════════
-//  EMAIL OTP — request + verify via worker
-// ══════════════════════════════════════════════════════════════════════════
 async function requestEmailOtp(fbUser) {
   const idToken = await fbUser.getIdToken();
   const r = await fetch(`${AI_PROXY_URL}/otp/send`, {
-    method:"POST", headers:{ "Content-Type":"application/json" },
+    method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ idToken })
   });
   const d = await r.json();
@@ -3294,7 +3291,7 @@ async function requestEmailOtp(fbUser) {
 async function verifyEmailOtp(fbUser, otp) {
   const idToken = await fbUser.getIdToken();
   const r = await fetch(`${AI_PROXY_URL}/otp/verify`, {
-    method:"POST", headers:{ "Content-Type":"application/json" },
+    method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ idToken, otp })
   });
   const d = await r.json();
@@ -3313,15 +3310,23 @@ function showVerificationScreen(fbUser, email) {
       <p style="text-align:center;font-size:13px;color:var(--text-muted);margin-bottom:20px">
         We sent a 6-digit code to <b>${escapeHtml(email)}</b>. Enter it below.
       </p>
+      
       <form class="form" id="otp-form">
         <input id="otp-input" inputmode="numeric" autocomplete="one-time-code"
           placeholder="000000" maxlength="6"
           style="font-size:24px;letter-spacing:12px;text-align:center;font-weight:700">
-        <button type="submit">Verify</button>
+        
+        <button type="submit" id="btn-verify">Verify</button>
+        
         <button type="button" id="resend-otp"
           style="background:transparent;color:var(--user-accent-2);font-weight:600;padding:10px">
           Resend code
         </button>
+        
+        <button type="button" id="logout-btn" style="background:transparent;color:#ff4d4d;font-size:12px;margin-top:10px;padding:10px">
+          Sign out
+        </button>
+        
         <div class="error" id="otp-err"></div>
       </form>
     </div></div>`;
@@ -3329,30 +3334,87 @@ function showVerificationScreen(fbUser, email) {
   const form = document.getElementById("otp-form");
   const input = document.getElementById("otp-input");
   const err = document.getElementById("otp-err");
+  const btnVerify = document.getElementById("btn-verify");
+  const btnResend = document.getElementById("resend-otp");
+  const btnLogout = document.getElementById("logout-btn");
 
+  input.focus();
+
+  // 1. Handle Verification
   form.onsubmit = async (e) => {
     e.preventDefault();
     const code = input.value.trim();
-    if (code.length !== 6) { err.textContent = "Enter the 6-digit code"; return; }
+    if (code.length !== 6) { 
+      err.textContent = "Enter the 6-digit code"; 
+      return; 
+    }
+    
     err.textContent = "";
+    btnVerify.textContent = "Verifying...";
+    btnVerify.disabled = true;
+
     try {
       await verifyEmailOtp(fbUser, code);
-      // Re-init E2EE has already happened; reload app
+      
+      // Update the local Firebase Auth state
+      await fbUser.reload();
+      
+      showToast("Email verified successfully!");
+      
+      // Update cache so the app knows they are verified
+      const cached = JSON.parse(localStorage.getItem("mofie_cached_user") || "{}");
+      cached.emailVerified = true;
+      localStorage.setItem("mofie_cached_user", JSON.stringify(cached));
+      
+      // Reload the app to start the normal flow
       location.reload();
-    } catch (e) {
-      err.textContent = e.message;
+      
+    } catch (error) {
+      err.textContent = error.message;
+      btnVerify.textContent = "Verify";
+      btnVerify.disabled = false;
+      input.value = "";
+      input.focus();
     }
   };
-  document.getElementById("resend-otp").onclick = async () => {
+
+  // 2. Handle Resend with a 60-second cooldown
+  btnResend.onclick = async () => {
+    btnResend.disabled = true;
+    btnResend.textContent = "Sending...";
+    err.textContent = "";
+    
     try {
       await requestEmailOtp(fbUser);
-      err.textContent = "";
-      showToast("Code resent");
-    } catch (e) { err.textContent = e.message; }
+      showToast("Code resent!");
+      
+      // Start cooldown timer
+      let timeLeft = 60;
+      btnResend.textContent = `Resend in ${timeLeft}s`;
+      
+      const timer = setInterval(() => {
+        timeLeft--;
+        btnResend.textContent = `Resend in ${timeLeft}s`;
+        if (timeLeft <= 0) {
+          clearInterval(timer);
+          btnResend.textContent = "Resend code";
+          btnResend.disabled = false;
+        }
+      }, 1000);
+      
+    } catch (e) {
+      err.textContent = e.message;
+      btnResend.textContent = "Resend code";
+      btnResend.disabled = false;
+    }
   };
-  input.focus();
-}
 
+  // 3. Allow them to escape if they used the wrong email
+  btnLogout.onclick = async () => {
+    await signOut(auth);
+    location.reload();
+  };
+}
 // ══════════════════════════════════════════════════════════════════════════
 //  MAIN APP SHELL (NO FEED)
 // ══════════════════════════════════════════════════════════════════════════
@@ -10096,7 +10158,6 @@ if (!localStorage.getItem("mofie_battery_prompted")) {
 
 
 
-
 onAuthStateChanged(auth, async (user) => {
   if (user) {
     const thisUserId = user.uid;
@@ -10123,17 +10184,27 @@ onAuthStateChanged(auth, async (user) => {
 
     currentUser = userData;
 
-// One-time migration: move localStorage emergency contacts → Firestore
-const legacyContacts = JSON.parse(localStorage.getItem("mofie_emergency_contacts") || "[]");
-if (legacyContacts.length && !(currentUser.emergencyContacts?.length)) {
-  updateDoc(doc(db, "users", currentUser.uid), {
-    emergencyContacts: arrayUnion(...legacyContacts)
-  }).then(() => {
-    currentUser.emergencyContacts = legacyContacts;
-    localStorage.removeItem("mofie_emergency_contacts");
-    console.log("[Migration] Emergency contacts moved to Firestore");
-  }).catch(() => {});
-}
+    // ══════════════════════════════════════════════════════════════════
+    // 🛑 ENFORCE EMAIL VERIFICATION
+    // ══════════════════════════════════════════════════════════════════
+    // We check if emailVerified is explicitly false. 
+    // (Older accounts without this field will bypass and load normally).
+    if (currentUser.emailVerified === false) {
+      showVerificationScreen(user, currentUser.email);
+      return; // ⬅️ THIS IS CRITICAL: Stops the rest of the app from loading!
+    }
+
+    // One-time migration: move localStorage emergency contacts → Firestore
+    const legacyContacts = JSON.parse(localStorage.getItem("mofie_emergency_contacts") || "[]");
+    if (legacyContacts.length && !(currentUser.emergencyContacts?.length)) {
+      updateDoc(doc(db, "users", currentUser.uid), {
+        emergencyContacts: arrayUnion(...legacyContacts)
+      }).then(() => {
+        currentUser.emergencyContacts = legacyContacts;
+        localStorage.removeItem("mofie_emergency_contacts");
+        console.log("[Migration] Emergency contacts moved to Firestore");
+      }).catch(() => {});
+    }
 
     // ── App Lock ──────────────────────────────────────────────────
     currentAppPin = localStorage.getItem("mofie_app_pin");
@@ -10163,7 +10234,7 @@ if (legacyContacts.length && !(currentUser.emergencyContacts?.length)) {
 
     startPresence();
     checkWeatherAlert();
-initAccidentDetection();
+    initAccidentDetection();
     registerPushNotifications();
     watchSelfForBan();
     listenForBroadcasts();
@@ -10171,13 +10242,13 @@ initAccidentDetection();
     subscribeToStatuses();
     startExpirySweep();
     renderMain();
-// ═══ NEW: ANDROID DEEP LINKS & NOTIFICATION ROUTING ═══
-installNativeOpenChatListener();     // warm-start from notification taps
-installAppLinkHandler();             // appUrlOpen (mofie:// + https)
-setTimeout(() => handleDeepLink(), 400);  // cold-start (pending chat, launch URL, ?u=/&chat=)
-// ═══════════════════════════════════════════════════════════════════
     
-
+    // ═══ NEW: ANDROID DEEP LINKS & NOTIFICATION ROUTING ═══
+    installNativeOpenChatListener();     // warm-start from notification taps
+    installAppLinkHandler();             // appUrlOpen (mofie:// + https)
+    setTimeout(() => handleDeepLink(), 400);  // cold-start (pending chat, launch URL, ?u=/&chat=)
+    // ═══════════════════════════════════════════════════════════════════
+    
     // ── E2EE restore — fire-and-forget ────────────────────────────
     E2EE.tryRestoreE2EE(db, currentUser).catch(e => {
       console.warn("[E2EE] restore failed:", e);
