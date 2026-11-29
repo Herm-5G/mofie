@@ -21,7 +21,7 @@ let unsubSelfBan = null;
 let showArchivedChats = false;
 
 const firebaseConfig = {
-  apiKey: "AIzaSyBxfzb0kvBoTErQTkB_UH33-RTMpd0NjNs",
+  apiKey: "AIzaSyDzhXvwnAuHA64liMr-dGwHFz28k3sVYK0",
   authDomain: "mhail-fdb0f.firebaseapp.com",
   projectId: "mhail-fdb0f",
   storageBucket: "mhail-fdb0f.firebasestorage.app",
