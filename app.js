@@ -3241,7 +3241,7 @@ function renderAuth() {
             setDoc(doc(db, "users", cred.user.uid), {
               username, email, displayName: username, uid: cred.user.uid,
               phoneNumber: phone, lastSeen: serverTimestamp(),
-              photoURL: null, blockedUsers: [], emailVerified: true
+              photoURL: null, blockedUsers: [], emailVerified: false
             }),
             10000,
             "Network timeout"
@@ -3340,6 +3340,33 @@ function showVerificationScreen(fbUser, email) {
 
   input.focus();
 
+  // ✅ NEW: Automatically send the code when the screen opens
+  (async () => {
+    try {
+      btnResend.disabled = true;
+      btnResend.textContent = "Sending...";
+      await requestEmailOtp(fbUser);
+      showToast("Verification code sent to your email.");
+      
+      // Start the 60-second cooldown immediately
+      let timeLeft = 60;
+      btnResend.textContent = `Resend in ${timeLeft}s`;
+      const timer = setInterval(() => {
+        timeLeft--;
+        btnResend.textContent = `Resend in ${timeLeft}s`;
+        if (timeLeft <= 0) {
+          clearInterval(timer);
+          btnResend.textContent = "Resend code";
+          btnResend.disabled = false;
+        }
+      }, 1000);
+    } catch (e) {
+      err.textContent = e.message;
+      btnResend.textContent = "Resend code";
+      btnResend.disabled = false;
+    }
+  })();
+
   // 1. Handle Verification
   form.onsubmit = async (e) => {
     e.preventDefault();
@@ -3356,17 +3383,14 @@ function showVerificationScreen(fbUser, email) {
     try {
       await verifyEmailOtp(fbUser, code);
       
-      // Update the local Firebase Auth state
       await fbUser.reload();
       
       showToast("Email verified successfully!");
       
-      // Update cache so the app knows they are verified
       const cached = JSON.parse(localStorage.getItem("mofie_cached_user") || "{}");
       cached.emailVerified = true;
       localStorage.setItem("mofie_cached_user", JSON.stringify(cached));
       
-      // Reload the app to start the normal flow
       location.reload();
       
     } catch (error) {
@@ -3378,7 +3402,7 @@ function showVerificationScreen(fbUser, email) {
     }
   };
 
-  // 2. Handle Resend with a 60-second cooldown
+  // 2. Handle Resend
   btnResend.onclick = async () => {
     btnResend.disabled = true;
     btnResend.textContent = "Sending...";
@@ -3388,7 +3412,6 @@ function showVerificationScreen(fbUser, email) {
       await requestEmailOtp(fbUser);
       showToast("Code resent!");
       
-      // Start cooldown timer
       let timeLeft = 60;
       btnResend.textContent = `Resend in ${timeLeft}s`;
       
@@ -3409,7 +3432,7 @@ function showVerificationScreen(fbUser, email) {
     }
   };
 
-  // 3. Allow them to escape if they used the wrong email
+  // 3. Allow them to escape
   btnLogout.onclick = async () => {
     await signOut(auth);
     location.reload();
