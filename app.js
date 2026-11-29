@@ -3313,7 +3313,7 @@ function showVerificationScreen(fbUser, email) {
       
       <form class="form" id="otp-form">
         <input id="otp-input" inputmode="numeric" autocomplete="one-time-code"
-          placeholder="000000" maxlength="6"
+          placeholder="_ _ _ _ _ _" maxlength="6"
           style="font-size:24px;letter-spacing:12px;text-align:center;font-weight:700">
         
         <button type="submit" id="btn-verify">Verify</button>
@@ -3346,7 +3346,7 @@ function showVerificationScreen(fbUser, email) {
       btnResend.disabled = true;
       btnResend.textContent = "Sending...";
       await requestEmailOtp(fbUser);
-      showToast("Verification code sent to your email.");
+      showToast("Code Sent.");
       
       // Start the 60-second cooldown immediately
       let timeLeft = 60;
@@ -3385,7 +3385,7 @@ function showVerificationScreen(fbUser, email) {
       
       await fbUser.reload();
       
-      showToast("Email verified successfully!");
+      showToast("Email verified!");
       
       const cached = JSON.parse(localStorage.getItem("mofie_cached_user") || "{}");
       cached.emailVerified = true;
