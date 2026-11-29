@@ -5301,16 +5301,27 @@ function appendMessageRow(docSnap, convData, chatId, otherId, isGroup) {
 function updateMessageRow(docSnap, convData, chatId, otherId, isGroup) {
   const m = docSnap.data();
   m._id = docSnap.id;
+
   const el = document.querySelector(`.msg-row[data-msg-id="${docSnap.id}"]`);
   if (!el) return;
   if (m.deletedBy && m.deletedBy.includes(currentUser.uid)) { el.remove(); return; }
+  if (m.expireAt && toMillis(m.expireAt) <= Date.now()) { el.remove(); return; }
+
+  // Keep the in-memory cache in sync
+  const idx = currentMessages.findIndex(x => x._id === docSnap.id);
+  if (idx >= 0) currentMessages[idx] = m;
+  else currentMessages.push(m);
+
   const wrap = document.createElement("div");
   wrap.innerHTML = buildMessageRowHTML(m, docSnap.id, convData, otherId, isGroup);
   const newRow = wrap.firstElementChild;
   el.replaceWith(newRow);
   bindBubbleEvents(newRow, m, docSnap.id, chatId, otherId, isGroup);
-}
 
+  // FIX: re-run E2EE decryption on the freshly rendered row so media that
+  // arrived in a later snapshot (URL / key / IV) actually gets a `src`.
+  decodeE2EEMedia(newRow);
+}
 function buildReplyQuoteHTML(m) {
   if (!m.replyToId) return "";
   const quoteText = m.replyToText || "Media";
@@ -5370,11 +5381,12 @@ function buildMessageRowHTML(m, docId, convData, otherId, isGroup) {
 
   let contentHTML;
   switch (m.type) {
-    case "image":
-    case "ai_image":
-      // Added onerror to show a red border if the image fails to decrypt/load
-      contentHTML = `<img loading="lazy" data-e2ee-media data-url="${escapeHtml(m.mediaUrl || '')}" data-key-b64="${escapeHtml(m.fileKeyB64 || '')}" data-iv="${escapeHtml(m.fileIv || '')}" data-mime="image/jpeg" alt="🔒 Media" style="max-width:100%;border-radius:10px;min-height:80px;background:rgba(0,0,0,.08);object-fit:cover;" onclick="event.stopPropagation();openMediaViewer('image','${docId}')" onerror="this.style.border='2px solid red'; this.alt='Failed to load media';">`;
-      break;
+   case "image":
+case "ai_image":
+  contentHTML = m.mediaUrl
+    ? `<img loading="lazy" data-e2ee-media ... >`
+    : `<div style="min-height:80px;background:rgba(0,0,0,.08);border-radius:10px;"></div>`;
+  break;
     case "video":
       contentHTML = `<video data-e2ee-media controls playsinline preload="metadata" data-url="${escapeHtml(m.mediaUrl || '')}" data-key-b64="${escapeHtml(m.fileKeyB64 || '')}" data-iv="${escapeHtml(m.fileIv || '')}" data-mime="video/mp4" style="max-width:100%;border-radius:10px;max-height:320px;background:rgba(0,0,0,.15)"></video>`;
       break;
@@ -5924,21 +5936,52 @@ function renderMediaViewer(mediaMsgs) {
   const m = mediaMsgs[idx];
   const v = document.createElement("div");
   v.className = "media-viewer";
+
+  const mime = m.mimeType || (m.type === "video" ? "video/mp4" : "image/jpeg");
+  const isE2EE = !!(m.mediaUrl && m.fileKeyB64 && m.fileIv);
+
+  // E2EE: no src=, let decodeE2EEMedia fill it with a blob: URL.
+  // Non-E2EE fallback: plain src=.
+  const mediaAttrs = isE2EE
+    ? `data-e2ee-media data-url="${escapeHtml(m.mediaUrl)}" data-key-b64="${escapeHtml(m.fileKeyB64)}" data-iv="${escapeHtml(m.fileIv)}" data-mime="${escapeHtml(mime)}"`
+    : `src="${escapeHtml(m.mediaUrl || "")}"`;
+
   v.innerHTML = `
     <div class="mv-counter">${idx + 1} / ${mediaMsgs.length}</div>
     <div class="mv-controls">
-      <a class="mv-btn" href="${escapeHtml(m.mediaUrl)}" download target="_blank" rel="noopener" aria-label="Download">${ICONS.download}</a>
+      <button class="mv-btn" id="mv-download" aria-label="Download">${ICONS.download}</button>
       <button class="mv-btn" id="mv-close" aria-label="Close">${ICONS.close}</button>
     </div>
-    ${m.type === "video"
-      ? `<video src="${escapeHtml(m.mediaUrl)}" controls autoplay playsinline></video>`
-      : `<img src="${escapeHtml(m.mediaUrl)}" alt="media">`}
+    <div class="mv-stage">
+      ${m.type === "video"
+        ? `<video ${mediaAttrs} controls autoplay playsinline class="mv-media"></video>`
+        : `<img ${mediaAttrs} alt="media" class="mv-media">`}
+    </div>
     ${mediaMsgs.length > 1 ? `
       <button class="mv-nav prev" id="mv-prev" aria-label="Previous">‹</button>
       <button class="mv-nav next" id="mv-next" aria-label="Next">›</button>` : ""}`;
   document.body.appendChild(v);
 
+  if (isE2EE && typeof decodeE2EEMedia === "function") decodeE2EEMedia(v);
+
   v.querySelector("#mv-close").onclick = () => v.remove();
+
+  v.querySelector("#mv-download").onclick = () => {
+    const el = v.querySelector("[data-e2ee-media]") || v.querySelector(".mv-media");
+    const src = el?.src || "";
+    const filename = m.fileName || (m.type === "video" ? "video.mp4" : "image.jpg");
+    if (src.startsWith("blob:")) {
+      const a = document.createElement("a");
+      a.href = src;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } else {
+      showToast("Media is still loading, try again in a moment.");
+    }
+  };
+
   const prev = v.querySelector("#mv-prev"), next = v.querySelector("#mv-next");
   if (prev) prev.onclick = () => {
     mediaViewerIndex = (mediaViewerIndex - 1 + mediaMsgs.length) % mediaMsgs.length;
