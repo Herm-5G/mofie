@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#0b141a">
+
+    <!-- Primary SEO Meta Tags -->
+    <title>Mofie — Pure, Fast, Convenient</title>
+    <meta name="description" content="Mofie is a fast, private messaging app with disappearing messages, status updates, and crystal-clear end-to-end encryption.">
+    <meta name="author" content="Herman">
+
+    <!-- Open Graph / Social Media -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://herm-5g.github.io/mofie/">
+    <meta property="og:title" content="Mofie — Pure, Fast, Convenient">
+    <meta property="og:description" content="Mofie is a fast, private messaging app with disappearing messages, status updates, and crystal-clear end-to-end encryption.">
+    <meta property="og:image" content="https://herm-5g.github.io/mofie/logo.jpg">
+    <meta property="og:image:width" content="1080">
+    <meta property="og:image:height" content="1080">
+    <meta property="og:site_name" content="Mofie">
+
+    <!-- Twitter Meta Tags -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Mofie — Pure, Fast, Convenient">
+    <meta name="twitter:description" content="Mofie is a fast, private messaging app with disappearing messages, status updates, and crystal-clear end-to-end encryption.">
+    <meta name="twitter:image" content="https://herm-5g.github.io/mofie/logo.jpg">
+
+    <!-- Favicons & Manifest -->
+    <link rel="icon" type="image/jpeg" href="/mofie/icon.jpg">
+    <link rel="apple-touch-icon" href="/mofie/logo.jpg">
+    <link rel="manifest" href="/mofie/manifest.json">
+
+    <!-- Performance: Preconnect -->
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+    <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+    <link rel="dns-prefetch" href="https://firebaseinstallations.googleapis.com">
+
+    <!-- Preload JS for Lightning Fast Boot -->
+    <link rel="modulepreload" href="app.js" fetchpriority="high">
+    <link rel="modulepreload" href="data-saver-patch.js">
+    <link rel="modulepreload" href="patches.js">
+
+    <!-- Prevents theme flashing (FOUC) -->
+    <script>
+        const savedTheme = localStorage.getItem('mofie-theme') || 'dark';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+        const defaultAccent = localStorage.getItem('mofie-accent-1') || '#00A884';
+        document.documentElement.style.setProperty('--user-accent-1', defaultAccent);
+    </script>
+
+    <!-- CSS FILES -->
+    <link rel="stylesheet" href="style.css" fetchpriority="high">
+    <link rel="stylesheet" href="premium.css">
+    <link rel="stylesheet" href="elegant.css">
+    <link rel="stylesheet" href="world.css">
+    <link rel="stylesheet" href="pure-theme.css">
+
+<!-- Inline Splash Screen Styles & SVG Animation -->
+<style>
+    /* Splash Screen Container */
+    #splash-screen {
+        position: fixed; inset: 0;
+        background-color: #0b141a; /* Your app's dark theme background */
+        display: flex; flex-direction: column;
+        align-items: center; justify-content: center;
+        z-index: 999999;
+        transition: opacity 0.4s ease, visibility 0.4s;
+    }
+    
+    #splash-screen.hide-splash { 
+        opacity: 0; 
+        pointer-events: none; 
+        visibility: hidden;
+    }
+    
+    /* Smooth floating and glowing effect */
+    .splash-svg {
+        width: 160px;
+        height: 160px;
+        /* Uses the app's accent color for the glow, falls back to default teal-green */
+        filter: drop-shadow(0px 0px 20px var(--user-accent-1, #00A884));
+        animation: float 4s ease-in-out infinite;
+    }
+
+    /* The main drawing lines for the robot casing */
+    .robot-line {
+        stroke: var(--user-accent-1, #00A884);
+        stroke-width: 6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        fill: none;
+        stroke-dasharray: 300;
+        stroke-dashoffset: 300;
+        animation: draw 1.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
+
+    /* The solid robotic eyes */
+    .eye {
+        fill: var(--user-accent-1, #00A884);
+        transform-origin: center;
+        transform-box: fill-box;
+        animation: pop-in 0.5s 1s both, blink 4s 1.5s infinite;
+    }
+
+    /* The mechanical smile */
+    .mouth {
+        stroke: var(--user-accent-1, #00A884);
+        stroke-width: 6;
+        stroke-linecap: round;
+        fill: none;
+        stroke-dasharray: 50;
+        stroke-dashoffset: 50;
+        animation: draw 0.8s 1.2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
+
+    @keyframes draw {
+        to { stroke-dashoffset: 0; }
+    }
+
+    @keyframes float {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-10px); }
+    }
+
+    @keyframes pop-in {
+        0% { transform: scale(0); opacity: 0; }
+        100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* The Box Blink Logic */
+    @keyframes blink {
+        0%, 90%, 100% { transform: scaleY(1); }
+        95% { transform: scaleY(0.1); }
+    }
+
+    /* Error Debugger Overlay */
+    #error-debugger {
+        display: none;
+        position: fixed; inset: 0;
+        background: rgba(10, 10, 10, 0.95);
+        color: #ff4d4d;
+        z-index: 1000000;
+        padding: 20px;
+        font-family: monospace;
+        overflow-y: auto;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+    }
+    #error-debugger h2 { margin-bottom: 10px; font-size: 20px; }
+    #error-debugger p { color: #aaa; margin-bottom: 15px; font-size: 14px; }
+    #error-debugger pre {
+        background: #1a1a1a; padding: 15px; border-radius: 8px;
+        max-width: 100%; white-space: pre-wrap; word-break: break-all;
+        border: 1px solid #333; text-align: left; font-size: 12px;
+        color: #ff6b6b;
+    }
+</style>
+</head>
+<body>
+<!-- Custom Animated SVG Splash Screen -->
+<div id="splash-screen" aria-hidden="true">
+    <svg class="splash-svg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+        
+        <!-- Main Robot Head (Casing) -->
+        <rect class="robot-line" x="15" y="20" width="70" height="60" rx="22" ry="22" />
+        
+        <!-- Digital Box Eyes (Moved up slightly) -->
+        <rect class="eye" x="32" y="34" width="12" height="18" rx="4" />
+        <rect class="eye" x="56" y="34" width="12" height="18" rx="4" />
+        
+        <!-- Robotic Smile (Moved down slightly) -->
+        <path class="mouth" d="M 35 62 Q 50 76 65 62" />
+        
+    </svg>
+</div>
+    <!-- MAIN APP CONTAINER -->
+    <div id="app"></div>
+
+    <!-- ERROR CATCHER SCRIPT -->
+    <script>
+        window.addEventListener('error', function(e) {
+            const debuggerEl = document.getElementById('error-debugger');
+            const msgEl = document.getElementById('error-message');
+            if (debuggerEl && msgEl) {
+                msgEl.textContent = e.message + '\n\nSource: ' + (e.filename || 'Unknown') + '\nLine: ' + (e.lineno || 'Unknown');
+                debuggerEl.style.display = 'flex';
+                
+                // Hide splash immediately if there's a crash
+                const splash = document.getElementById('splash-screen');
+                if (splash) {
+                    splash.classList.add('hide-splash');
+                }
+            }
+        });
+    </script>
+
+    <!-- App Scripts -->
+    <script type="module" src="app.js"></script>
+    <script type="module" src="data-saver-patch.js"></script>
+    <script type="module" src="patches.js"></script>
+
+    <!-- Splash Screen Removal Logic & Service Worker -->
+    <script>
+        (function () {
+            const appDiv = document.getElementById('app');
+            const splash = document.getElementById('splash-screen');
+            if (!appDiv || !splash) return;
+
+            const hide = () => {
+                splash.classList.add('hide-splash');
+                setTimeout(() => splash.remove(), 400); 
+            };
+
+            if (appDiv.children.length > 0) { hide(); return; }
+
+            const obs = new MutationObserver(() => {
+                if (appDiv.children.length > 0) {
+                    obs.disconnect();
+                    hide();
+                }
+            });
+            obs.observe(appDiv, { childList: true });
+
+            // Failsafe: Force hide splash after 6 seconds if app hangs
+            setTimeout(() => {
+                obs.disconnect();
+                if (document.body.contains(splash)) hide();
+            }, 6000);
+        })();
+
+        // Register Service Worker for lightning fast future loads
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/mofie/sw.js')
+                    .then(reg => console.log('Service Worker Registered!'))
+                    .catch(err => console.log('Service Worker failed: ', err));
+            });
+        }
+    </script>
+</body>
+</html>
