@@ -69,10 +69,10 @@ jobs:
         echo "--- Mipmap-anydpi-v26 Folder ---"
         ls -la android/app/src/main/res/mipmap-anydpi-v26/
 
-    # 4. Add Firebase AND SplashScreen Dependencies
+       # 4. Add Firebase, Google Auth AND SplashScreen Dependencies
     - name: Add Dependencies to build.gradle
       run: |
-        sed -i "/dependencies {/a \    implementation platform('com.google.firebase:firebase-bom:32.7.0')\n    implementation 'com.google.firebase:firebase-messaging'\n    implementation 'androidx.core:core-splashscreen:1.0.1'" android/app/build.gradle
+        sed -i "/dependencies {/a \    implementation platform('com.google.firebase:firebase-bom:32.7.0')\n    implementation 'com.google.firebase:firebase-messaging'\n    implementation 'com.google.android.gms:play-services-auth:21.0.0'\n    implementation 'androidx.core:core-splashscreen:1.0.1'" android/app/build.gradle
 
     - name: Patch Gradle for Firebase plugin
       run: |
@@ -100,6 +100,27 @@ jobs:
           echo "$GOOGLE_SERVICES_JSON_BASE64" | tr -d '[:space:]' | base64 -d > android/app/google-services.json
           echo "✅ google-services.json created successfully."
         fi
+
+    # NEW: Keeps your APK signing key permanent so Google Login never breaks
+    - name: Setup Signing Keystore & Print SHA-1
+      env:
+        KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+      run: |
+        mkdir -p ~/.android
+        if [ -z "$KEYSTORE_BASE64" ]; then
+          keytool -genkeypair -v \
+            -keystore ~/.android/debug.keystore \
+            -storepass android -alias androiddebugkey -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+          echo "=== 1. SAVE THIS AS A GITHUB SECRET NAMED: DEBUG_KEYSTORE_BASE64 ==="
+          base64 -w 0 ~/.android/debug.keystore
+          echo ""
+        else
+          echo "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > ~/.android/debug.keystore
+        fi
+        echo "=== 2. COPY THIS SHA-1 INTO FIREBASE CONSOLE ==="
+        keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android | grep "SHA1:"
 
     # 5. Build the APK
     - name: Build APK
