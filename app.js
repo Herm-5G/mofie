@@ -3087,9 +3087,6 @@ function renderAuth() {
         <div class="error" id="err" aria-live="polite"></div>
         <div class="auth-status" id="auth-status" aria-live="polite"></div>
       </form>
-      <p style="text-align:center;font-size:13px;color:var(--text-muted);margin:8px 0 18px;line-height:1.45;">
-        Mofie is a fast, end-to-end encrypted messaging and voice/video calling app with disappearing messages, group chats, and an AI assistant.
-      </p>
       <div class="auth-divider" style="text-align:center;margin:14px 0;color:var(--text-muted);font-size:12px">or</div>
       <button type="button" id="google-btn"
         style="width:100%;padding:11px;margin-bottom:8px;display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:#333;border:1px solid #ddd;border-radius:8px;font-weight:600;cursor:pointer">
@@ -3100,6 +3097,9 @@ function renderAuth() {
         style="width:100%;padding:11px;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--user-accent-2,#4b7bec);color:#fff;border:none;border-radius:8px;font-weight:600;cursor:pointer">
         📱 Continue with Phone
       </button>
+      <p style="text-align:center;font-size:13px;color:var(--text-muted);margin:8px 0 18px;line-height:1.45;">
+        Mofie is a fast, end-to-end encrypted messaging and voice/video calling app with disappearing messages, group chats, and an AI assistant.
+      </p>
       <div style="text-align:center;margin-top:18px;font-size:12px;color:var(--text-muted);">
         <a href="privacy.html" style="color:var(--user-accent-2);text-decoration:none;">Privacy Policy</a> · 
         <a href="terms.html" style="color:var(--user-accent-2);text-decoration:none;">Terms of Service</a>
