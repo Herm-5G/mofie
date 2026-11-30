@@ -10,9 +10,9 @@
   "background_color": "#0b141a",
   "theme_color": "#111b21",
   "icons": [
-    { "src": "https://res.cloudinary.com/rirfqxoz/image/upload/icon.jpg", "sizes": "192x192", "type": "image/jpeg" },
-    { "src": "https://res.cloudinary.com/rirfqxoz/image/upload/icon.jpg", "sizes": "512x512", "type": "image/jpeg" },
-    { "src": "https://res.cloudinary.com/rirfqxoz/image/upload/icon.jpg", "sizes": "512x512", "type": "image/jpeg", "purpose": "maskable" }
+    { "src": "https://res.cloudinary.com/rirfqxoz/image/upload/icon.png", "sizes": "192x192", "type": "image/jpeg" },
+    { "src": "https://res.cloudinary.com/rirfqxoz/image/upload/icon.png", "sizes": "512x512", "type": "image/jpeg" },
+    { "src": "https://res.cloudinary.com/rirfqxoz/image/upload/icon.png", "sizes": "512x512", "type": "image/jpeg", "purpose": "maskable" }
   ],
   "shortcuts": [
     { "name": "Chats",    "url": "/mofie/?tab=chats" },
