@@ -5385,7 +5385,7 @@ function buildMessageRowHTML(m, docId, convData, otherId, isGroup) {
   contentHTML = m.mediaUrl
     ? `<img loading="lazy" class="msg-image"
          data-e2ee-media
-         data-url="${escapeHtml(m.mediaUrl || '')}"
+         data-url="${escapeHtml(m.mediaUrl)}"
          data-key-b64="${escapeHtml(m.fileKeyB64 || '')}"
          data-iv="${escapeHtml(m.fileIv || '')}"
          data-mime="${escapeHtml(m.mimeType || 'image/jpeg')}"
@@ -5395,7 +5395,7 @@ function buildMessageRowHTML(m, docId, convData, otherId, isGroup) {
   break;
 
 case "ai_image":
-  // AI images may or may not be E2EE — branch on whether a key exists
+  // only routed through E2EE if a key is present; otherwise plain URL
   contentHTML = m.mediaUrl
     ? (m.fileKeyB64
         ? `<img loading="lazy" class="msg-image"
@@ -5406,15 +5406,26 @@ case "ai_image":
              data-mime="${escapeHtml(m.mimeType || 'image/jpeg')}"
              alt="AI image"
              style="max-width:100%;max-height:320px;border-radius:10px;display:block;object-fit:cover;cursor:pointer;">`
-        : `<img loading="lazy" class="msg-image"
-             src="${escapeHtml(m.mediaUrl)}"
+        : `<img loading="lazy" class="msg-image" src="${escapeHtml(m.mediaUrl)}"
              alt="AI image"
              style="max-width:100%;max-height:320px;border-radius:10px;display:block;object-fit:cover;cursor:pointer;">`)
     : `<div style="min-height:80px;background:rgba(0,0,0,.08);border-radius:10px;"></div>`;
   break;
     case "video":
-      contentHTML = `<video data-e2ee-media controls playsinline preload="metadata" data-url="${escapeHtml(m.mediaUrl || '')}" data-key-b64="${escapeHtml(m.fileKeyB64 || '')}" data-iv="${escapeHtml(m.fileIv || '')}" data-mime="video/mp4" style="max-width:100%;border-radius:10px;max-height:320px;background:rgba(0,0,0,.15)"></video>`;
-      break;
+  contentHTML = m.mediaUrl
+    ? `<video class="msg-video"
+         data-e2ee-media
+         data-url="${escapeHtml(m.mediaUrl)}"
+         data-key-b64="${escapeHtml(m.fileKeyB64 || '')}"
+         data-iv="${escapeHtml(m.fileIv || '')}"
+         data-mime="${escapeHtml(m.mimeType || 'video/mp4')}"
+         data-trim-start="${m.videoTrimStart ?? ''}"
+         data-trim-end="${m.videoTrimEnd ?? ''}"
+         controls playsinline preload="metadata"
+         style="max-width:100%;max-height:320px;border-radius:10px;display:block;background:rgba(0,0,0,.15);">
+       </video>`
+    : `<div style="min-height:80px;background:rgba(0,0,0,.08);border-radius:10px;"></div>`;
+  break;
     case "audio":
       contentHTML = `<div class="wa-voice-bubble" data-audio-e2ee data-url="${escapeHtml(m.mediaUrl || '')}" data-key-b64="${escapeHtml(m.fileKeyB64 || '')}" data-iv="${escapeHtml(m.fileIv || '')}" data-mime="${escapeHtml(m.mimeType || 'audio/webm')}">
           <button class="wv-play-btn" onclick="event.stopPropagation(); window.toggleAudio(this)">
