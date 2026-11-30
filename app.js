@@ -5,15 +5,22 @@ import * as E2EE from "./crypto.js";
 const unb64 = (str) => Uint8Array.from(atob(str), c => c.charCodeAt(0));
 import { getMessaging, getToken, onMessage } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-messaging.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+// firebase-auth.js
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
-  onAuthStateChanged,onIdTokenChanged, updatePassword, deleteUser, sendPasswordResetEmail }
-  from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+  onAuthStateChanged, onIdTokenChanged, updatePassword, deleteUser, sendPasswordResetEmail,
+  // NEW:
+  GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
+  RecaptchaVerifier, signInWithPhoneNumber
+} from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+
+// firebase-firestore.js
 import { initializeFirestore, getFirestore, persistentLocalCache,
   persistentMultipleTabManager, collection, doc, setDoc, getDoc, getDocs,
   query, where, addDoc, onSnapshot, orderBy, serverTimestamp, updateDoc,
-  deleteDoc, arrayUnion, increment, arrayRemove, Timestamp, collectionGroup }
-  from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-
+  deleteDoc, arrayUnion, increment, arrayRemove, Timestamp, collectionGroup,
+  // NEW:
+  runTransaction, limit
+} from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 // ══════════════════════════════════════════════════════════════════════════
 //  CONFIG
 // ══════════════════════════════════════════════════════════════════════════
@@ -102,7 +109,21 @@ window.seekAudio = (e, trackWrap) => {
   const pct = (e.clientX - rect.left) / rect.width;
   currentAudioPlayer.currentTime = pct * currentAudioPlayer.duration;
 };
+const withTimeout = (p, ms, msg) => Promise.race([
+  p, new Promise((_, rej) => setTimeout(() => rej(new Error(msg)), ms))
+]);
 
+// Phone normalizer — assumes your app already has normalizePhone; this is a safe fallback.
+const normalizePhoneSafe = (typeof normalizePhone === "function")
+  ? normalizePhone
+  : (v) => {
+      if (!v) return null;
+      const c = v.replace(/[^\d+]/g, "");
+      if (!c.startsWith("+") || c.length < 8 || c.length > 16) return null;
+      return c;
+    };
+
+let recaptchaVerifier = null;
 // ══════════════════════════════════════════════════════════════════════════
 //  FIREBASE INIT
 // ══════════════════════════════════════════════════════════════════════════
@@ -3066,6 +3087,16 @@ function renderAuth() {
         <div class="error" id="err" aria-live="polite"></div>
         <div class="auth-status" id="auth-status" aria-live="polite"></div>
       </form>
+      <div class="auth-divider" style="text-align:center;margin:14px 0;color:var(--text-muted);font-size:12px">or</div>
+<button type="button" id="google-btn"
+  style="width:100%;padding:11px;margin-bottom:8px;display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:#333;border:1px solid #ddd;border-radius:8px;font-weight:600;cursor:pointer">
+  <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.4 5.4 2.5 13.3l7.8 6.1C12.2 13.5 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.1 5.4-4.5 7l7.1 5.5c4.1-3.8 6.1-9.4 6.1-17z"/><path fill="#FBBC05" d="M10.3 28.6c-.5-1.5-.8-3-.8-4.6s.3-3.1.8-4.6l-7.8-6.1C.9 16.7 0 20.3 0 24s.9 7.3 2.5 10.7l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.2 0 11.5-2.1 15.3-5.7l-7.1-5.5c-2 1.4-4.6 2.2-8.2 2.2-6.4 0-11.8-4-13.7-9.9l-7.8 6.1C6.4 42.6 14.6 48 24 48z"/></svg>
+  Continue with Google
+</button>
+<button type="button" id="phone-btn"
+  style="width:100%;padding:11px;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--user-accent-2,#4b7bec);color:#fff;border:none;border-radius:8px;font-weight:600;cursor:pointer">
+  📱 Continue with Phone
+</button>
     </div></div>`;
 
   const $ = id => document.getElementById(id);
@@ -3127,6 +3158,13 @@ function renderAuth() {
   const switchTab = (login) => {
     isLogin = login;
     $("tab-login").classList.toggle("active", login);
+    $("google-btn").onclick = async () => {
+  errEl.textContent = ""; authStatus.className = "auth-status";
+  try { await signInWithGoogle(); }
+  catch (e) { errEl.textContent = (e.message || "Google sign-in failed").replace("Firebase: ", ""); }
+};
+
+$("phone-btn").onclick = () => showPhoneAuthScreen();
     $("tab-reg").classList.toggle("active", !login);
     usernameGroup.style.display = login ? "none" : "block";
     phoneGroup.style.display    = login ? "none" : "block";
@@ -3212,52 +3250,34 @@ function renderAuth() {
           .catch(err => console.warn("[E2EE] init on login failed:", err));
 
       } else {
-        showStatus("Checking username...", "info");
-        if ((await withTimeout(
-              getDoc(doc(db, "usernames", username)),
-              10000,
-              "Network timeout"
-            )).exists()) {
-          setField(userInput, $("username-msg"), "invalid", "Taken");
-          throw new Error("Username already taken");
-        }
+  showStatus("Creating account...", "info");
+  isRegistering = true;
 
-        showStatus("Creating account...", "info");
-        isRegistering = true;
+  let cred = null;
+  try {
+    cred = await withTimeout(
+      createUserWithEmailAndPassword(auth, email, pass),
+      15000, "Sign up timed out."
+    );
 
-        let cred = null;
-        try {
-          cred = await withTimeout(
-            createUserWithEmailAndPassword(auth, email, pass),
-            15000,
-            "Sign up timed out."
-          );
-          await withTimeout(
-            setDoc(doc(db, "usernames", username), { uid: cred.user.uid }),
-            10000,
-            "Network timeout"
-          );
-          await withTimeout(
-            setDoc(doc(db, "users", cred.user.uid), {
-              username, email, displayName: username, uid: cred.user.uid,
-              phoneNumber: phone, lastSeen: serverTimestamp(),
-              photoURL: null, blockedUsers: [], emailVerified: false
-            }),
-            10000,
-            "Network timeout"
-          );
-        } catch (setupErr) {
-          await deleteDoc(doc(db, "usernames", username)).catch(() => {});
-          if (cred?.user) await deleteUser(cred.user).catch(() => {});
-          throw setupErr;
-        }
+    await withTimeout(
+      reserveUsernameAndPhone(username, phone, cred.user.uid, {
+        username, email, displayName: username, uid: cred.user.uid,
+        phoneNumber: phone, lastSeen: serverTimestamp(),
+        photoURL: null, blockedUsers: [], emailVerified: true
+      }),
+      15000, "Network timeout"
+    );
+  } catch (setupErr) {
+    // No Firestore cleanup needed — the transaction rolled back atomically.
+    if (cred?.user) await deleteUser(cred.user).catch(() => {});
+    throw setupErr;
+  }
 
-        // Non-blocking E2EE init — never freeze registration
-        E2EE.initE2EE(db, { uid: cred.user.uid }, pass)
-          .catch(e2eeErr => console.warn("[Registration] E2EE init failed:", e2eeErr));
-        isRegistering = false;
-      }
-
+  E2EE.initE2EE(db, { uid: cred.user.uid }, pass)
+    .catch(e2eeErr => console.warn("[Registration] E2EE init failed:", e2eeErr));
+  isRegistering = false;
+}
     } catch (error) {
       isRegistering = false;
       const msg = (error.message || "Something went wrong").replace("Firebase: ", "");
@@ -5776,6 +5796,275 @@ window.openEditMessageModal = (chatId, msgId, oldText) => {
     }
   };
 };
+
+// ══════════════════════════════════════════════════════════════════════
+//  Atomic reservation: username + phone + user doc, all-or-nothing.
+//  Throws if either username or phone is already owned by another uid.
+// ══════════════════════════════════════════════════════════════════════
+async function reserveUsernameAndPhone(username, phone, uid, userData) {
+  // (A) Cheap legacy pre-check — catches phones stored on user docs
+  //     before we started using the phoneNumbers collection.
+  try {
+    const legacy = await getDocs(query(
+      collection(db, "users"),
+      where("phoneNumber", "==", phone),
+      limit(2)
+    ));
+    for (const d of legacy.docs) {
+      if (d.id !== uid) {
+        throw new Error("This phone number is already linked to another account");
+      }
+    }
+  } catch (e) {
+    if (e.message.includes("already linked")) throw e;
+    console.warn("[Phone] legacy pre-check skipped:", e.message);
+  }
+
+  // (B) Atomic check + write inside a transaction.
+  await runTransaction(db, async (tx) => {
+    const unameRef = doc(db, "usernames", username);
+    const phoneRef = doc(db, "phoneNumbers", phone);
+    const userRef  = doc(db, "users", uid);
+
+    const [uSnap, pSnap] = await Promise.all([tx.get(unameRef), tx.get(phoneRef)]);
+
+    if (uSnap.exists() && uSnap.data().uid !== uid) {
+      throw new Error("Username is already taken");
+    }
+    if (pSnap.exists() && pSnap.data().uid !== uid) {
+      throw new Error("This phone number is already linked to another account");
+    }
+
+    tx.set(unameRef, { uid });
+    tx.set(phoneRef, { uid, createdAt: serverTimestamp() });
+    tx.set(userRef, userData);
+  });
+}
+
+async function signInWithGoogle() {
+  const provider = new GoogleAuthProvider();
+  try {
+    await signInWithPopup(auth, provider);
+    // onAuthStateChanged handles the rest
+  } catch (e) {
+    // Popup blocked / closed → fall back to redirect (mobile-safe)
+    if (e.code === "auth/popup-blocked" ||
+        e.code === "auth/popup-closed-by-user" ||
+        e.code === "auth/operation-not-supported-in-this-environment") {
+      try { await signInWithRedirect(auth, provider); }
+      catch (e2) { throw e2; }
+    } else {
+      throw e;
+    }
+  }
+}
+
+// Call once at module init so redirect fallbacks don't throw:
+getRedirectResult(auth).catch(() => {});
+
+function showPhoneAuthScreen() {
+  const card = document.querySelector(".auth-card");
+  if (!card) return;
+
+  card.innerHTML = `
+    <div class="logo-container">
+      <svg class="butterfly-svg" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>
+      <h1 class="logo-text">Mofie</h1>
+    </div>
+    <h2 style="text-align:center;font-size:18px;margin-bottom:8px">Sign in with Phone</h2>
+    <p style="text-align:center;font-size:13px;color:var(--text-muted);margin-bottom:20px">
+      Enter your number with country code (e.g. +2348012345678).
+    </p>
+    <div class="form">
+      <div class="input-group">
+        <input id="ph-phone" type="tel" placeholder="+2348012345678" autocomplete="tel" />
+        <div class="field-msg" id="ph-phone-msg"></div>
+      </div>
+      <button type="button" id="ph-send">Send Code</button>
+      <div id="ph-otp-section" style="display:none;margin-top:12px">
+        <div class="input-group">
+          <input id="ph-otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6"
+            placeholder="000000"
+            style="font-size:24px;letter-spacing:12px;text-align:center;font-weight:700" />
+          <div class="field-msg" id="ph-otp-msg"></div>
+        </div>
+        <button type="button" id="ph-verify">Verify</button>
+      </div>
+      <button type="button" id="ph-back"
+        style="background:transparent;color:var(--text-muted);font-size:12px;padding:10px;margin-top:8px">
+        ← Back to login
+      </button>
+      <div id="recaptcha-container"></div>
+      <div class="error" id="ph-err"></div>
+    </div>`;
+
+  const $ = (id) => document.getElementById(id);
+  const phoneInput = $("ph-phone"), sendBtn = $("ph-send"),
+        otpSection = $("ph-otp-section"), otpInput = $("ph-otp"),
+        verifyBtn = $("ph-verify"), backBtn = $("ph-back"), errEl = $("ph-err");
+
+  let confirmation = null;
+
+  backBtn.onclick = () => {
+    try { recaptchaVerifier?.clear(); } catch (_) {}
+    recaptchaVerifier = null;
+    renderAuth();
+  };
+
+  sendBtn.onclick = async () => {
+    errEl.textContent = "";
+    const phone = normalizePhoneSafe(phoneInput.value);
+    if (!phone) { errEl.textContent = "Enter a valid phone number with country code"; return; }
+
+    sendBtn.disabled = true;
+    sendBtn.textContent = "Sending...";
+
+    try {
+      if (!recaptchaVerifier) {
+        recaptchaVerifier = new RecaptchaVerifier(auth, "recaptcha-container", {
+          size: "invisible",
+          callback: () => {}
+        });
+        await recaptchaVerifier.render();
+      }
+
+      confirmation = await withTimeout(
+        signInWithPhoneNumber(auth, phone, recaptchaVerifier),
+        15000, "Could not send code — try again"
+      );
+
+      otpSection.style.display = "block";
+      otpInput.focus();
+      sendBtn.textContent = "Code sent";
+
+    } catch (e) {
+      errEl.textContent = (e.message || "Failed to send code").replace("Firebase: ", "");
+      sendBtn.disabled = false;
+      sendBtn.textContent = "Send Code";
+      try { recaptchaVerifier?.clear(); } catch (_) {}
+      recaptchaVerifier = null;
+    }
+  };
+
+  verifyBtn.onclick = async () => {
+    errEl.textContent = "";
+    const code = otpInput.value.trim();
+    if (code.length !== 6) { errEl.textContent = "Enter the 6-digit code"; return; }
+    if (!confirmation)     { errEl.textContent = "Request a new code"; return; }
+
+    verifyBtn.disabled = true;
+    verifyBtn.textContent = "Verifying...";
+
+    try {
+      await confirmation.confirm(code);
+      // onAuthStateChanged fires → either existing user loads, or
+      // showProfileCompletionScreen() runs for first-time phone users.
+    } catch (e) {
+      errEl.textContent = (e.message || "Invalid code").replace("Firebase: ", "");
+      verifyBtn.disabled = false;
+      verifyBtn.textContent = "Verify";
+    }
+  };
+}
+
+function showProfileCompletionScreen(user) {
+  const provider  = user.providerData?.[0]?.providerId;
+  const isPhone   = provider === "phone";
+  const knownPhone = isPhone ? (user.phoneNumber || "") : "";
+  const suggested  = (user.displayName || "")
+    .toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 20);
+
+  appEl.innerHTML = `
+    <div class="auth-wrap"><div class="auth-card">
+      <div class="logo-container">
+        <svg class="butterfly-svg" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>
+        <h1 class="logo-text">Mofie</h1>
+      </div>
+      <h2 style="text-align:center;font-size:18px;margin-bottom:8px">Finish setting up</h2>
+      <p style="text-align:center;font-size:13px;color:var(--text-muted);margin-bottom:20px">
+        ${isPhone
+          ? `Phone <b>${escapeHtml(knownPhone)}</b> verified. Choose a username.`
+          : `Signed in as <b>${escapeHtml(user.email || "")}</b>. Pick a username and add your phone.`}
+      </p>
+      <div class="form">
+        <div class="input-group">
+          <input id="pc-username" placeholder="Username (3–20 chars a-z 0-9)"
+                 value="${escapeHtml(suggested)}" />
+          <div class="field-msg" id="pc-username-msg"></div>
+        </div>
+        ${isPhone ? "" : `
+          <div class="input-group">
+            <input id="pc-phone" type="tel"
+                   placeholder="Phone with country code (e.g. +2348012345678)" />
+            <div class="field-msg" id="pc-phone-msg"></div>
+          </div>`}
+        <button type="button" id="pc-submit">Finish setup</button>
+        <button type="button" id="pc-signout"
+          style="background:transparent;color:#ff4d4d;font-size:12px;padding:10px;margin-top:8px">
+          Sign out
+        </button>
+        <div class="error" id="pc-err"></div>
+      </div>
+    </div></div>`;
+
+  const $ = (id) => document.getElementById(id);
+  const userInput = $("pc-username"), phoneInput = $("pc-phone"),
+        submitBtn = $("pc-submit"), signoutBtn = $("pc-signout"), errEl = $("pc-err");
+
+  // Live username availability (requires auth — they are signed in)
+  let uTimer;
+  userInput.addEventListener("input", () => {
+    const v = userInput.value.toLowerCase().trim();
+    userInput.value = v;
+    const msg = $("pc-username-msg");
+    if (!/^[a-z0-9]{3,20}$/.test(v)) {
+      msg.textContent = "3–20 chars, a-z 0-9"; msg.className = "field-msg invalid"; return;
+    }
+    clearTimeout(uTimer);
+    msg.textContent = "Checking..."; msg.className = "field-msg";
+    uTimer = setTimeout(async () => {
+      try {
+        const snap = await getDoc(doc(db, "usernames", v));
+        msg.textContent = snap.exists() ? "Already taken" : "Available";
+        msg.className = "field-msg " + (snap.exists() ? "invalid" : "valid");
+      } catch { msg.textContent = ""; }
+    }, 350);
+  });
+
+  submitBtn.onclick = async () => {
+    errEl.textContent = "";
+    const username = userInput.value.toLowerCase().trim();
+    const phone    = isPhone ? knownPhone : normalizePhoneSafe(phoneInput?.value || "");
+
+    if (!/^[a-z0-9]{3,20}$/.test(username)) { errEl.textContent = "Invalid username"; return; }
+    if (!phone) { errEl.textContent = "Enter a valid phone number with country code"; return; }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Creating account...";
+
+    try {
+      await reserveUsernameAndPhone(username, phone, user.uid, {
+        username,
+        email: user.email || "",
+        displayName: username,
+        uid: user.uid,
+        phoneNumber: phone,
+        lastSeen: serverTimestamp(),
+        photoURL: user.photoURL || null,
+        blockedUsers: [],
+        emailVerified: true,
+        authProvider: provider
+      });
+      location.reload();
+    } catch (e) {
+      errEl.textContent = e.message || "Could not create account";
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Finish setup";
+    }
+  };
+
+  signoutBtn.onclick = async () => { await signOut(auth); };
+}
 
 function handleInputTyping(e) {
   // 🟢 SAVE DRAFT
@@ -10281,12 +10570,16 @@ if (!localStorage.getItem("mofie_battery_prompted")) {
 
 onAuthStateChanged(auth, async (user) => {
   if (user) {
-    const thisUserId = user.uid;
+    const thisUserId   = user.uid;
+    const provider     = user.providerData?.[0]?.providerId;
+    const isNewProvider = provider === "google.com" || provider === "phone";
     let userData = null;
 
-    // ═══ [FIX: AUTH GETTING STUCK] Max 10 second wait for user doc ═══
     const startTime = Date.now();
-    while (Date.now() - startTime < 10000) {
+    // Social / phone first-timers won't have a doc yet — don't waste 10s
+    const maxWait = isNewProvider ? 3000 : 10000;
+
+    while (Date.now() - startTime < maxWait) {
       if (auth.currentUser?.uid !== thisUserId) return;
       try {
         const snap = await getDoc(doc(db, "users", thisUserId));
@@ -10298,6 +10591,11 @@ onAuthStateChanged(auth, async (user) => {
     if (auth.currentUser?.uid !== thisUserId) return;
 
     if (!userData) {
+      // Brand-new Google or Phone account → collect username + phone
+      if (isNewProvider) {
+        showProfileCompletionScreen(user);
+        return;
+      }
       console.warn("[Auth] user doc missing — signing out");
       await signOut(auth).catch(() => {});
       return;
@@ -10305,7 +10603,22 @@ onAuthStateChanged(auth, async (user) => {
 
     currentUser = userData;
 
-    // ══════════════════════════════════════════════════════════════════
+    // ── Backfill phoneNumbers for legacy users (non-blocking) ──
+    if (userData.phoneNumber) {
+      (async () => {
+        try {
+          await runTransaction(db, async (tx) => {
+            const ref = doc(db, "phoneNumbers", userData.phoneNumber);
+            const snap = await tx.get(ref);
+            if (!snap.exists()) {
+              tx.set(ref, { uid: userData.uid, createdAt: serverTimestamp() });
+            }
+          });
+        } catch (_) { /* ignore */ }
+      })();
+    }
+
+    // ── …existing body continues unchanged… ──    // ══════════════════════════════════════════════════════════════════
     // 🛑 ENFORCE EMAIL VERIFICATION
     // ══════════════════════════════════════════════════════════════════
     // We check if emailVerified is explicitly false. 
