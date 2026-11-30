@@ -5430,52 +5430,16 @@ function buildMessageRowHTML(m, docId, convData, otherId, isGroup) {
 
   let contentHTML;
   switch (m.type) {
-   case "image":
-  contentHTML = m.mediaUrl
-    ? `<img loading="lazy" class="msg-image"
-         data-e2ee-media
-         data-url="${escapeHtml(m.mediaUrl)}"
-         data-key-b64="${escapeHtml(m.fileKeyB64 || '')}"
-         data-iv="${escapeHtml(m.fileIv || '')}"
-         data-mime="${escapeHtml(m.mimeType || 'image/jpeg')}"
-         alt="image"
-         style="max-width:100%;max-height:320px;border-radius:10px;display:block;object-fit:cover;cursor:pointer;">`
-    : `<div style="min-height:80px;background:rgba(0,0,0,.08);border-radius:10px;"></div>`;
-  break;
-
-case "ai_image":
-  // only routed through E2EE if a key is present; otherwise plain URL
-  contentHTML = m.mediaUrl
-    ? (m.fileKeyB64
-        ? `<img loading="lazy" class="msg-image"
-             data-e2ee-media
-             data-url="${escapeHtml(m.mediaUrl)}"
-             data-key-b64="${escapeHtml(m.fileKeyB64)}"
-             data-iv="${escapeHtml(m.fileIv || '')}"
-             data-mime="${escapeHtml(m.mimeType || 'image/jpeg')}"
-             alt="AI image"
-             style="max-width:100%;max-height:320px;border-radius:10px;display:block;object-fit:cover;cursor:pointer;">`
-        : `<img loading="lazy" class="msg-image" src="${escapeHtml(m.mediaUrl)}"
-             alt="AI image"
-             style="max-width:100%;max-height:320px;border-radius:10px;display:block;object-fit:cover;cursor:pointer;">`)
-    : `<div style="min-height:80px;background:rgba(0,0,0,.08);border-radius:10px;"></div>`;
-  break;
+       case "ai_image":
+      contentHTML = `<img loading="lazy" src="${escapeHtml(m.mediaUrl || '')}" alt="AI Image" style="display:block;width:240px;max-width:100%;border-radius:10px;object-fit:cover;cursor:pointer;" onclick="event.stopPropagation();openMediaViewer('image','${docId}')">`;
+      break;
+    case "image":
+      contentHTML = `<img loading="lazy" data-e2ee-media data-url="${escapeHtml(m.mediaUrl || '')}" data-key-b64="${escapeHtml(m.fileKeyB64 || '')}" data-iv="${escapeHtml(m.fileIv || '')}" data-mime="${escapeHtml(m.mimeType || 'image/jpeg')}" alt="🔒 Decrypting..." style="display:block;width:240px;max-width:100%;min-height:140px;border-radius:10px;background:rgba(0,0,0,0.18);object-fit:cover;cursor:pointer;" onclick="event.stopPropagation();openMediaViewer('image','${docId}')">`;
+      break;
     case "video":
-  contentHTML = m.mediaUrl
-    ? `<video class="msg-video"
-         data-e2ee-media
-         data-url="${escapeHtml(m.mediaUrl)}"
-         data-key-b64="${escapeHtml(m.fileKeyB64 || '')}"
-         data-iv="${escapeHtml(m.fileIv || '')}"
-         data-mime="${escapeHtml(m.mimeType || 'video/mp4')}"
-         data-trim-start="${m.videoTrimStart ?? ''}"
-         data-trim-end="${m.videoTrimEnd ?? ''}"
-         controls playsinline preload="metadata"
-         style="max-width:100%;max-height:320px;border-radius:10px;display:block;background:rgba(0,0,0,.15);">
-       </video>`
-    : `<div style="min-height:80px;background:rgba(0,0,0,.08);border-radius:10px;"></div>`;
-  break;
-    case "audio":
+      contentHTML = `<video data-e2ee-media controls playsinline preload="metadata" data-url="${escapeHtml(m.mediaUrl || '')}" data-key-b64="${escapeHtml(m.fileKeyB64 || '')}" data-iv="${escapeHtml(m.fileIv || '')}" data-mime="${escapeHtml(m.mimeType || 'video/mp4')}" style="display:block;width:260px;max-width:100%;border-radius:10px;max-height:320px;background:rgba(0,0,0,0.25)"></video>`;
+      break;
+       case "audio":
       contentHTML = `<div class="wa-voice-bubble" data-audio-e2ee data-url="${escapeHtml(m.mediaUrl || '')}" data-key-b64="${escapeHtml(m.fileKeyB64 || '')}" data-iv="${escapeHtml(m.fileIv || '')}" data-mime="${escapeHtml(m.mimeType || 'audio/webm')}">
           <button class="wv-play-btn" onclick="event.stopPropagation(); window.toggleAudio(this)">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
@@ -7223,27 +7187,31 @@ async function executeEncryptedMediaSend(file, kind, caption, isViewOnce, videoM
 
     showToast("Encrypting media...");
 
-    // 1. Encrypt the file
-    const fileBytes = new Uint8Array(await file.arrayBuffer());
-    const { iv: fileIv, ciphertext, key: fileKey } = await E2EE.encryptBytes(fileBytes);
+   // Replace the upload block inside executeEncryptedMediaSend:
+const fileBytes = new Uint8Array(await file.arrayBuffer());
+const { iv: fileIv, ciphertext, key: fileKey } = await E2EE.encryptBytes(fileBytes);
 
-    showToast("Uploading...");
+showToast("Uploading...");
 
-    // 2. ✅ FIX: Wrap the encrypted data into a .txt file to bypass Cloudinary's block on .bin
-    const blob = new Blob([ciphertext], { type: "text/plain" });
-    const formData = new FormData();
-    
-    // Use .txt extension which is allowed by Cloudinary
-    formData.append("file", blob, "encrypted_data.txt"); 
-    formData.append("upload_preset", "Ehdra_Preset");
-    formData.append("folder", `mofie/${currentUser.uid}/${new Date().toISOString().slice(0, 7)}`);
-    formData.append("public_id", `${Date.now()}_${crypto.randomUUID().slice(0, 8)}.txt`);
+// Encode binary ciphertext to safe ASCII Base64 so Cloudinary never corrupts UTF-8 bytes
+let binStr = "";
+const chunk = 0x8000;
+for (let i = 0; i < ciphertext.length; i += chunk) {
+  binStr += String.fromCharCode.apply(null, ciphertext.subarray(i, i + chunk));
+}
+const b64Cipher = btoa(binStr);
 
-    // 🔥 Direct Cloudinary Endpoint (auto/upload handles text files gracefully)
-    const uploadRes = await fetch(`https://api.cloudinary.com/v1_1/rirfqxoz/auto/upload`, {
-      method: "POST",
-      body: formData
-    });
+const blob = new Blob([b64Cipher], { type: "text/plain" });
+const formData = new FormData();
+formData.append("file", blob, "encrypted_data.txt");
+formData.append("upload_preset", "Ehdra_Preset");
+formData.append("folder", `mofie/${currentUser.uid}/${new Date().toISOString().slice(0, 7)}`);
+formData.append("public_id", `${Date.now()}_${crypto.randomUUID().slice(0, 8)}.txt`);
+
+const uploadRes = await fetch(`https://api.cloudinary.com/v1_1/rirfqxoz/auto/upload`, {
+  method: "POST",
+  body: formData
+});
 
     if (!uploadRes.ok) {
       const errText = await uploadRes.text().catch(() => "");
