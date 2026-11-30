@@ -1411,3 +1411,216 @@ body {
 #chat-window .chat-header #back-btn:active {
   background: var(--hover) !important;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   11. RESPONSIVE AUTH SCREENS (Fits Mobile, Tablet & PC Viewports)
+   ═══════════════════════════════════════════════════════════════════════ */
+.auth-wrap {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  display: flex !important;
+  align-items: safe center !important;
+  justify-content: center !important;
+  padding: 12px !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  box-sizing: border-box !important;
+  background: var(--bg-main) !important;
+}
+
+.auth-card {
+  width: 100% !important;
+  max-width: 360px !important;
+  max-height: calc(100dvh - 24px) !important;
+  overflow-y: auto !important;
+  padding: 18px 20px !important;
+  margin: auto !important;
+  border-radius: 18px !important;
+  box-sizing: border-box !important;
+  box-shadow: var(--shadow-lg) !important;
+}
+
+.auth-card .logo-container {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  margin-bottom: 2px !important;
+  gap: 2px !important;
+}
+
+.auth-card .butterfly-svg {
+  width: 28px !important;
+  height: 28px !important;
+  margin: 0 !important;
+}
+
+.auth-card .logo-text {
+  font-size: 21px !important;
+  line-height: 1.1 !important;
+  margin: 2px 0 0 !important;
+}
+
+.auth-card .auth-tagline {
+  font-size: 11px !important;
+  margin: 2px 0 10px !important;
+}
+
+.auth-card h2 {
+  font-size: 16px !important;
+  margin: 4px 0 !important;
+}
+
+.auth-card p {
+  font-size: 12px !important;
+  margin: 0 0 10px !important;
+  line-height: 1.35 !important;
+}
+
+.auth-card .tabs {
+  margin-bottom: 10px !important;
+  padding: 3px !important;
+}
+
+.auth-card .tabs button {
+  padding: 7px 10px !important;
+  font-size: 13px !important;
+  height: auto !important;
+}
+
+.auth-card .form {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0 !important;
+}
+
+.auth-card .input-group {
+  margin-bottom: 8px !important;
+}
+
+.auth-card input {
+  width: 100% !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 8px 12px !important;
+  font-size: 13.5px !important;
+  border-radius: 10px !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+}
+
+.auth-card #otp-input,
+.auth-card #ph-otp {
+  height: 44px !important;
+  font-size: 20px !important;
+  letter-spacing: 10px !important;
+}
+
+.auth-card .field-msg {
+  font-size: 10.5px !important;
+  line-height: 1.2 !important;
+  min-height: 0 !important;
+  margin-top: 2px !important;
+}
+
+.auth-card button[type="submit"],
+.auth-card #ph-send,
+.auth-card #ph-verify,
+.auth-card #pc-submit {
+  height: 40px !important;
+  min-height: 40px !important;
+  padding: 0 14px !important;
+  font-size: 14px !important;
+  margin-top: 2px !important;
+  border-radius: 20px !important;
+}
+
+.auth-card #forgot-pass-btn {
+  margin-top: 8px !important;
+  font-size: 11.5px !important;
+}
+
+.auth-card .error,
+.auth-card .auth-status {
+  font-size: 11.5px !important;
+  margin-top: 4px !important;
+}
+
+.auth-card .auth-divider {
+  margin: 8px 0 !important;
+  font-size: 11px !important;
+}
+
+.auth-card #google-btn,
+.auth-card #phone-btn {
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 12px !important;
+  font-size: 13px !important;
+  margin-bottom: 6px !important;
+  border-radius: 10px !important;
+}
+
+.auth-card #resend-otp,
+.auth-card #logout-btn,
+.auth-card #ph-back,
+.auth-card #pc-signout {
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 6px !important;
+  margin-top: 4px !important;
+  font-size: 12px !important;
+}
+
+/* Marketing description & footer links inside auth card */
+.auth-card > p:last-of-type {
+  font-size: 10.5px !important;
+  margin: 6px 0 6px !important;
+  line-height: 1.3 !important;
+  opacity: 0.75;
+}
+
+.auth-card > div:last-child {
+  margin-top: 4px !important;
+  font-size: 10.5px !important;
+}
+
+/* Extra-compact scaling for shorter laptop screens (e.g. 1366x768) */
+@media (max-height: 760px) {
+  .auth-card {
+    padding: 14px 18px !important;
+  }
+  .auth-card .butterfly-svg {
+    width: 24px !important;
+    height: 24px !important;
+  }
+  .auth-card .logo-text {
+    font-size: 19px !important;
+  }
+  .auth-card .auth-tagline {
+    margin-bottom: 8px !important;
+  }
+  .auth-card .input-group {
+    margin-bottom: 6px !important;
+  }
+  .auth-card input {
+    height: 35px !important;
+    min-height: 35px !important;
+    padding: 6px 12px !important;
+  }
+  .auth-card button[type="submit"],
+  .auth-card #google-btn,
+  .auth-card #phone-btn,
+  .auth-card #ph-send,
+  .auth-card #ph-verify,
+  .auth-card #pc-submit {
+    height: 36px !important;
+    min-height: 36px !important;
+  }
+  .auth-card > p:last-of-type {
+    display: none !important;
+  }
+}
+
+
