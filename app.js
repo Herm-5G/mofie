@@ -4943,39 +4943,88 @@ window.openChatById = async function (chatId) {
   } catch (e) { console.warn(e); }
 };
 
+// module scope
+const _decodedBlobs = new Map();   // mediaUrl -> blobUrl
+
+export function releaseDecodedMedia() {
+  for (const url of _decodedBlobs.values()) URL.revokeObjectURL(url);
+  _decodedBlobs.clear();
+}
+
 async function decodeE2EEMedia(container) {
   if (!container) return;
-  // ✅ FIX: Added [data-audio-e2ee] so it finds the voice notes
   const nodes = container.querySelectorAll("[data-e2ee-media], [data-audio-e2ee]");
+
   for (const el of nodes) {
+    if (el.dataset.e2eeReady === "1") continue;           // already decoded
+    if (!el.dataset.url || !el.dataset.keyB64) continue;  // can't decode (legacy)
+
+    el.dataset.e2eeReady = "1";
+
     try {
-      const key = unb64(el.dataset.keyB64);
-      const res = await fetch(el.dataset.url);
-      const bytes = new Uint8Array(await res.arrayBuffer());
-      const plain = await E2EE.decryptBytes(key, el.dataset.iv, bytes);
-      
-      const mime = el.dataset.mime || (el.classList.contains("wa-voice-bubble") ? "audio/webm" : "application/octet-stream");
-      const blob  = new Blob([plain], { type: mime });
-      const url   = URL.createObjectURL(blob);
-      
+      let blobUrl = _decodedBlobs.get(el.dataset.url);
+
+      if (!blobUrl) {
+        const key = unb64(el.dataset.keyB64);
+        const res = await fetch(el.dataset.url);
+        if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
+
+        const rawBytes = new Uint8Array(await res.arrayBuffer());
+
+        // Heuristic: legacy payloads were base64-encoded before upload.
+        // New payloads (executeEncryptedMediaSend) are raw ciphertext.
+        let cipherBytes = rawBytes;
+        const sample = new TextDecoder().decode(rawBytes.slice(0, 64)).trim();
+        if (sample && /^[A-Za-z0-9+/=]+$/.test(sample)) {
+          try {
+            cipherBytes = unb64(new TextDecoder().decode(rawBytes).trim());
+          } catch (_) {
+            cipherBytes = rawBytes;   // not actually base64, fall back
+          }
+        }
+
+        const plain = await E2EE.decryptBytes(key, el.dataset.iv, cipherBytes);
+        const mime = el.dataset.mime
+          || (el.classList.contains("wa-voice-bubble") ? "audio/webm" : "application/octet-stream");
+        const blob  = new Blob([plain], { type: mime });
+        blobUrl = URL.createObjectURL(blob);
+        _decodedBlobs.set(el.dataset.url, blobUrl);
+      }
+
       if (el.tagName === "IMG") {
-        el.src = url;
+        el.src = blobUrl;
+        el.style.minHeight = "auto";
       } else if (el.tagName === "VIDEO") {
-        el.src = url; el.load();
+        el.src = blobUrl;
+        el.load();
       } else if (el.tagName === "AUDIO") {
-        el.src = url;
+        el.src = blobUrl;
       } else if (el.tagName === "A") {
-        el.href = url; el.removeAttribute("onclick");
+        el.href = blobUrl;
+        el.download = el.dataset.fileName
+          || el.textContent.replace(/^📄\s*/, "")
+          || "document";
+        el.removeAttribute("onclick");
       } else if (el.classList.contains("wa-voice-bubble")) {
-        // ✅ FIX: Save the decrypted URL to the bubble so the player can find it
-        el.dataset.decryptedUrl = url;
+        el.dataset.decryptedUrl = blobUrl;
       }
     } catch (err) {
-      console.warn("[E2EE media decode]", err);
+      el.dataset.e2eeReady = "0";   // allow retry on next render
+      console.warn("[E2EE media decode failed]", {
+        url: el.dataset.url,
+        mime: el.dataset.mime,
+        tag: el.tagName,
+        hasKey: !!el.dataset.keyB64,
+        hasIv:  !!el.dataset.iv,
+      }, err);
+
       if (el.classList.contains("wa-voice-bubble")) {
         el.innerHTML = `<span style="color:#ef4444;font-size:12px;padding:4px;">🔒 Unable to decrypt audio</span>`;
-      } else {
-        el.alt = "🔒 Unable to decrypt";
+      } else if (el.tagName === "IMG" || el.tagName === "VIDEO") {
+        el.style.minHeight = "120px";
+        el.style.background = "rgba(0,0,0,.15)";
+        el.style.display = "block";
+        el.title = "🔒 Media unavailable";
       }
     }
   }
