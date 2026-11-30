@@ -3072,7 +3072,10 @@ function renderAuth() {
         <svg class="butterfly-svg" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>
         <h1 class="logo-text">Mofie</h1>
       </div>
-      <div class="auth-tagline">Pure, Fast and convenient</div>
+      <div class="auth-tagline">Pure, Fast and Convenient</div>
+      <p style="text-align:center;font-size:13px;color:var(--text-muted);margin:8px 0 18px;line-height:1.45;">
+        Mofie is a fast, end-to-end encrypted messaging and voice/video calling app with disappearing messages, group chats, and an AI assistant.
+      </p>
       <div class="tabs" role="tablist">
         <button id="tab-login" class="active" type="button" role="tab">Login</button>
         <button id="tab-reg" type="button" role="tab">Register</button>
@@ -3088,15 +3091,19 @@ function renderAuth() {
         <div class="auth-status" id="auth-status" aria-live="polite"></div>
       </form>
       <div class="auth-divider" style="text-align:center;margin:14px 0;color:var(--text-muted);font-size:12px">or</div>
-<button type="button" id="google-btn"
-  style="width:100%;padding:11px;margin-bottom:8px;display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:#333;border:1px solid #ddd;border-radius:8px;font-weight:600;cursor:pointer">
-  <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.4 5.4 2.5 13.3l7.8 6.1C12.2 13.5 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.1 5.4-4.5 7l7.1 5.5c4.1-3.8 6.1-9.4 6.1-17z"/><path fill="#FBBC05" d="M10.3 28.6c-.5-1.5-.8-3-.8-4.6s.3-3.1.8-4.6l-7.8-6.1C.9 16.7 0 20.3 0 24s.9 7.3 2.5 10.7l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.2 0 11.5-2.1 15.3-5.7l-7.1-5.5c-2 1.4-4.6 2.2-8.2 2.2-6.4 0-11.8-4-13.7-9.9l-7.8 6.1C6.4 42.6 14.6 48 24 48z"/></svg>
-  Continue with Google
-</button>
-<button type="button" id="phone-btn"
-  style="width:100%;padding:11px;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--user-accent-2,#4b7bec);color:#fff;border:none;border-radius:8px;font-weight:600;cursor:pointer">
-  📱 Continue with Phone
-</button>
+      <button type="button" id="google-btn"
+        style="width:100%;padding:11px;margin-bottom:8px;display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:#333;border:1px solid #ddd;border-radius:8px;font-weight:600;cursor:pointer">
+        <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.4 5.4 2.5 13.3l7.8 6.1C12.2 13.5 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.1 5.4-4.5 7l7.1 5.5c4.1-3.8 6.1-9.4 6.1-17z"/><path fill="#FBBC05" d="M10.3 28.6c-.5-1.5-.8-3-.8-4.6s.3-3.1.8-4.6l-7.8-6.1C.9 16.7 0 20.3 0 24s.9 7.3 2.5 10.7l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.2 0 11.5-2.1 15.3-5.7l-7.1-5.5c-2 1.4-4.6 2.2-8.2 2.2-6.4 0-11.8-4-13.7-9.9l-7.8 6.1C6.4 42.6 14.6 48 24 48z"/></svg>
+        Continue with Google
+      </button>
+      <button type="button" id="phone-btn"
+        style="width:100%;padding:11px;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--user-accent-2,#4b7bec);color:#fff;border:none;border-radius:8px;font-weight:600;cursor:pointer">
+        📱 Continue with Phone
+      </button>
+      <div style="text-align:center;margin-top:18px;font-size:12px;color:var(--text-muted);">
+        <a href="privacy.html" style="color:var(--user-accent-2);text-decoration:none;">Privacy Policy</a> · 
+        <a href="terms.html" style="color:var(--user-accent-2);text-decoration:none;">Terms of Service</a>
+      </div>
     </div></div>`;
 
   const $ = id => document.getElementById(id);
