@@ -3073,9 +3073,6 @@ function renderAuth() {
         <h1 class="logo-text">Mofie</h1>
       </div>
       <div class="auth-tagline">Pure, Fast and Convenient</div>
-      <p style="text-align:center;font-size:13px;color:var(--text-muted);margin:8px 0 18px;line-height:1.45;">
-        Mofie is a fast, end-to-end encrypted messaging and voice/video calling app with disappearing messages, group chats, and an AI assistant.
-      </p>
       <div class="tabs" role="tablist">
         <button id="tab-login" class="active" type="button" role="tab">Login</button>
         <button id="tab-reg" type="button" role="tab">Register</button>
@@ -3090,6 +3087,9 @@ function renderAuth() {
         <div class="error" id="err" aria-live="polite"></div>
         <div class="auth-status" id="auth-status" aria-live="polite"></div>
       </form>
+      <p style="text-align:center;font-size:13px;color:var(--text-muted);margin:8px 0 18px;line-height:1.45;">
+        Mofie is a fast, end-to-end encrypted messaging and voice/video calling app with disappearing messages, group chats, and an AI assistant.
+      </p>
       <div class="auth-divider" style="text-align:center;margin:14px 0;color:var(--text-muted);font-size:12px">or</div>
       <button type="button" id="google-btn"
         style="width:100%;padding:11px;margin-bottom:8px;display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:#333;border:1px solid #ddd;border-radius:8px;font-weight:600;cursor:pointer">
