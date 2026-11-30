@@ -7,7 +7,10 @@
     "allowNavigation": [
       "herm-5g.github.io",
       "*.hermanedaru.workers.dev",
-      "*.gstatic.com"
+      "*.gstatic.com",
+      "*.firebaseapp.com",
+      "*.googleapis.com",
+      "://google.com"
     ]
   },
   "android": {
