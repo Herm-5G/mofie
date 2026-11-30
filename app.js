@@ -5941,19 +5941,15 @@ async function signInWithGoogle() {
   const isNative = window.Capacitor?.isNativePlatform?.();
 
   if (isNative) {
-    const GoogleAuth = window.Capacitor.Plugins.GoogleAuth;
-    if (!GoogleAuth) {
-      throw new Error("GoogleAuth plugin not installed. Run: npm i @codetrix-studio/capacitor-google-auth");
+    const NativeGoogleAuth = window.Capacitor.Plugins.NativeGoogleAuth;
+    if (!NativeGoogleAuth) {
+      throw new Error("NativeGoogleAuth plugin not registered in MainActivity.");
     }
-    await GoogleAuth.initialize({
-      clientId: "850385336150-YOUR_WEB_CLIENT_ID.apps.googleusercontent.com",
-      scopes: ["profile", "email"],
-      grantOfflineAccess: true
+    const res = await NativeGoogleAuth.signIn({
+      webClientId: "850385336150-YOUR_REAL_WEB_CLIENT_://googleusercontent.com"
     });
-    const googleUser = await GoogleAuth.signIn();
-    const idToken = googleUser?.authentication?.idToken;
-    if (!idToken) throw new Error("Google Sign-In did not return an ID token.");
-    const credential = GoogleAuthProvider.credential(idToken);
+    if (!res?.idToken) throw new Error("Google Sign-In did not return an ID token.");
+    const credential = GoogleAuthProvider.credential(res.idToken);
     await signInWithCredential(auth, credential);
     return;
   }
@@ -5968,13 +5964,13 @@ async function signInWithGoogle() {
       e.code === "auth/popup-closed-by-user" ||
       e.code === "auth/operation-not-supported-in-this-environment"
     ) {
-      try { await signInWithRedirect(auth, provider); }
-      catch (e2) { throw e2; }
+      await signInWithRedirect(auth, provider);
     } else {
       throw e;
     }
   }
 }
+
 getRedirectResult(auth).catch(() => {});
 
 
