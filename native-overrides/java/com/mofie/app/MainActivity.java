@@ -26,15 +26,13 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(QuickReplyPlugin.class);
         registerPlugin(FastContactsPlugin.class);
-        registerPlugin(GoogleSignInPlugin.class);
+        registerPlugin(GoogleSignInPlugin.class); // 👈 ADD THIS BACK
         super.onCreate(savedInstanceState);
 
-        // Stop legacy persistent notification service if running
         try {
             stopService(new Intent(this, BackgroundService.class));
         } catch (Exception ignored) {}
 
-        // Allow incoming call / alert screen to wake device and show over lockscreen
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true);
             setTurnScreenOn(true);
