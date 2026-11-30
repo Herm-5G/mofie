@@ -3175,9 +3175,7 @@ function renderAuth() {
         <div class="error" id="err" aria-live="polite"></div>
         <div class="auth-status" id="auth-status" aria-live="polite"></div>
       </form>
-      <p class="auth-desc" style="text-align:center;color:var(--text-muted);">
-        Mofie is a fast, end-to-end encrypted messaging, voice & video call app with disappearing messages, group chats, and an AI assistant.
-      </p>
+      
       <div class="auth-divider" style="text-align:center;color:var(--text-muted);font-size:12px">or</div>
       <button type="button" id="google-btn"
         style="width:100%;display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:#333;border:1px solid #ddd;border-radius:8px;font-weight:600;cursor:pointer">
@@ -3189,6 +3187,9 @@ function renderAuth() {
         📱 Continue with Phone
       </button>
       <div class="auth-footer-links" style="text-align:center;color:var(--text-muted);">
+      <p>
+        Mofie is a fast, end-to-end encrypted messaging, voice & video call app with disappearing messages, group chats, and an AI assistant.
+      </p>
         <a href="privacy.html" style="color:var(--user-accent-2);text-decoration:none;">Privacy Policy</a> · 
         <a href="terms.html" style="color:var(--user-accent-2);text-decoration:none;">Terms of Service</a>
       </div>
