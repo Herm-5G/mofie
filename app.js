@@ -5382,9 +5382,34 @@ function buildMessageRowHTML(m, docId, convData, otherId, isGroup) {
   let contentHTML;
   switch (m.type) {
    case "image":
-case "ai_image":
   contentHTML = m.mediaUrl
-    ? `<img loading="lazy" data-e2ee-media ... >`
+    ? `<img loading="lazy" class="msg-image"
+         data-e2ee-media
+         data-url="${escapeHtml(m.mediaUrl || '')}"
+         data-key-b64="${escapeHtml(m.fileKeyB64 || '')}"
+         data-iv="${escapeHtml(m.fileIv || '')}"
+         data-mime="${escapeHtml(m.mimeType || 'image/jpeg')}"
+         alt="image"
+         style="max-width:100%;max-height:320px;border-radius:10px;display:block;object-fit:cover;cursor:pointer;">`
+    : `<div style="min-height:80px;background:rgba(0,0,0,.08);border-radius:10px;"></div>`;
+  break;
+
+case "ai_image":
+  // AI images may or may not be E2EE — branch on whether a key exists
+  contentHTML = m.mediaUrl
+    ? (m.fileKeyB64
+        ? `<img loading="lazy" class="msg-image"
+             data-e2ee-media
+             data-url="${escapeHtml(m.mediaUrl)}"
+             data-key-b64="${escapeHtml(m.fileKeyB64)}"
+             data-iv="${escapeHtml(m.fileIv || '')}"
+             data-mime="${escapeHtml(m.mimeType || 'image/jpeg')}"
+             alt="AI image"
+             style="max-width:100%;max-height:320px;border-radius:10px;display:block;object-fit:cover;cursor:pointer;">`
+        : `<img loading="lazy" class="msg-image"
+             src="${escapeHtml(m.mediaUrl)}"
+             alt="AI image"
+             style="max-width:100%;max-height:320px;border-radius:10px;display:block;object-fit:cover;cursor:pointer;">`)
     : `<div style="min-height:80px;background:rgba(0,0,0,.08);border-radius:10px;"></div>`;
   break;
     case "video":
