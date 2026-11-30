@@ -10,7 +10,7 @@ import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, si
   onAuthStateChanged, onIdTokenChanged, updatePassword, deleteUser, sendPasswordResetEmail,
   // NEW:
   GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
-  RecaptchaVerifier, signInWithPhoneNumber
+  signInWithCredential, RecaptchaVerifier, signInWithPhoneNumber
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
 // firebase-firestore.js
@@ -5938,15 +5938,36 @@ async function reserveUsernameAndPhone(username, phone, uid, userData) {
 }
 
 async function signInWithGoogle() {
+  const isNative = window.Capacitor?.isNativePlatform?.();
+
+  if (isNative) {
+    const GoogleAuth = window.Capacitor.Plugins.GoogleAuth;
+    if (!GoogleAuth) {
+      throw new Error("GoogleAuth plugin not installed. Run: npm i @codetrix-studio/capacitor-google-auth");
+    }
+    await GoogleAuth.initialize({
+      clientId: "850385336150-YOUR_WEB_CLIENT_ID.apps.googleusercontent.com",
+      scopes: ["profile", "email"],
+      grantOfflineAccess: true
+    });
+    const googleUser = await GoogleAuth.signIn();
+    const idToken = googleUser?.authentication?.idToken;
+    if (!idToken) throw new Error("Google Sign-In did not return an ID token.");
+    const credential = GoogleAuthProvider.credential(idToken);
+    await signInWithCredential(auth, credential);
+    return;
+  }
+
+  // Web browser fallback
   const provider = new GoogleAuthProvider();
   try {
     await signInWithPopup(auth, provider);
-    // onAuthStateChanged handles the rest
   } catch (e) {
-    // Popup blocked / closed → fall back to redirect (mobile-safe)
-    if (e.code === "auth/popup-blocked" ||
-        e.code === "auth/popup-closed-by-user" ||
-        e.code === "auth/operation-not-supported-in-this-environment") {
+    if (
+      e.code === "auth/popup-blocked" ||
+      e.code === "auth/popup-closed-by-user" ||
+      e.code === "auth/operation-not-supported-in-this-environment"
+    ) {
       try { await signInWithRedirect(auth, provider); }
       catch (e2) { throw e2; }
     } else {
@@ -5954,9 +5975,8 @@ async function signInWithGoogle() {
     }
   }
 }
-
-// Call once at module init so redirect fallbacks don't throw:
 getRedirectResult(auth).catch(() => {});
+
 
 function showPhoneAuthScreen() {
   const card = document.querySelector(".auth-card");
