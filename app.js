@@ -3186,7 +3186,7 @@ function renderAuth() {
         📱 Continue with Phone
       </button>
       <p class="auth-desc" style="text-align:center;color:var(--text-muted);">
-        Mofie is a fast, end-to-end encrypted messaging and voice/video calling app with disappearing messages, group chats, and an AI assistant.
+        Mofie is a fast, end-to-end encrypted messaging and voice & video call app with disappearing messages, group chats, and an AI assistant.
       </p>
       <div class="auth-footer-links" style="text-align:center;color:var(--text-muted);">
         <a href="privacy.html" style="color:var(--user-accent-2);text-decoration:none;">Privacy Policy</a> · 
