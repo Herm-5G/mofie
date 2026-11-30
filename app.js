@@ -4956,8 +4956,8 @@ async function decodeE2EEMedia(container) {
   const nodes = container.querySelectorAll("[data-e2ee-media], [data-audio-e2ee]");
 
   for (const el of nodes) {
-    if (el.dataset.e2eeReady === "1") continue;           // already decoded
-    if (!el.dataset.url || !el.dataset.keyB64) continue;  // can't decode (legacy)
+    if (el.dataset.e2eeReady === "1") continue;
+    if (!el.dataset.url || !el.dataset.keyB64 || !el.dataset.iv) continue;
 
     el.dataset.e2eeReady = "1";
 
@@ -4970,23 +4970,37 @@ async function decodeE2EEMedia(container) {
         if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
 
         const rawBytes = new Uint8Array(await res.arrayBuffer());
-
-        // Heuristic: legacy payloads were base64-encoded before upload.
-        // New payloads (executeEncryptedMediaSend) are raw ciphertext.
         let cipherBytes = rawBytes;
-        const sample = new TextDecoder().decode(rawBytes.slice(0, 64)).trim();
-        if (sample && /^[A-Za-z0-9+/=]+$/.test(sample)) {
+
+        // Safely check if this is a legacy Base64-encoded .txt upload
+        let isBase64Text = true;
+        const checkLen = Math.min(rawBytes.length, 64);
+        for (let i = 0; i < checkLen; i++) {
+          const b = rawBytes[i];
+          const isValidB64Char =
+            (b >= 65 && b <= 90) ||  // A-Z
+            (b >= 97 && b <= 122) || // a-z
+            (b >= 48 && b <= 57) ||  // 0-9
+            b === 43 || b === 47 || b === 61 || b === 10 || b === 13; // + / = \n \r
+          if (!isValidB64Char) {
+            isBase64Text = false;
+            break;
+          }
+        }
+
+        if (isBase64Text && rawBytes.length > 0) {
           try {
-            cipherBytes = unb64(new TextDecoder().decode(rawBytes).trim());
+            const cleanB64 = new TextDecoder().decode(rawBytes).replace(/\s+/g, "");
+            cipherBytes = unb64(cleanB64);
           } catch (_) {
-            cipherBytes = rawBytes;   // not actually base64, fall back
+            cipherBytes = rawBytes;
           }
         }
 
         const plain = await E2EE.decryptBytes(key, el.dataset.iv, cipherBytes);
         const mime = el.dataset.mime
           || (el.classList.contains("wa-voice-bubble") ? "audio/webm" : "application/octet-stream");
-        const blob  = new Blob([plain], { type: mime });
+        const blob = new Blob([plain], { type: mime });
         blobUrl = URL.createObjectURL(blob);
         _decodedBlobs.set(el.dataset.url, blobUrl);
       }
@@ -4994,6 +5008,7 @@ async function decodeE2EEMedia(container) {
       if (el.tagName === "IMG") {
         el.src = blobUrl;
         el.style.minHeight = "auto";
+        el.style.background = "transparent";
       } else if (el.tagName === "VIDEO") {
         el.src = blobUrl;
         el.load();
@@ -5009,14 +5024,8 @@ async function decodeE2EEMedia(container) {
         el.dataset.decryptedUrl = blobUrl;
       }
     } catch (err) {
-      el.dataset.e2eeReady = "0";   // allow retry on next render
-      console.warn("[E2EE media decode failed]", {
-        url: el.dataset.url,
-        mime: el.dataset.mime,
-        tag: el.tagName,
-        hasKey: !!el.dataset.keyB64,
-        hasIv:  !!el.dataset.iv,
-      }, err);
+      el.dataset.e2eeReady = "0";
+      console.error("[E2EE media decode failed]", err);
 
       if (el.classList.contains("wa-voice-bubble")) {
         el.innerHTML = `<span style="color:#ef4444;font-size:12px;padding:4px;">🔒 Unable to decrypt audio</span>`;
@@ -5024,7 +5033,7 @@ async function decodeE2EEMedia(container) {
         el.style.minHeight = "120px";
         el.style.background = "rgba(0,0,0,.15)";
         el.style.display = "block";
-        el.title = "🔒 Media unavailable";
+        el.alt = "🔒 Failed to decrypt media";
       }
     }
   }
@@ -7187,31 +7196,23 @@ async function executeEncryptedMediaSend(file, kind, caption, isViewOnce, videoM
 
     showToast("Encrypting media...");
 
-   // Replace the upload block inside executeEncryptedMediaSend:
-const fileBytes = new Uint8Array(await file.arrayBuffer());
-const { iv: fileIv, ciphertext, key: fileKey } = await E2EE.encryptBytes(fileBytes);
+    // 1. Encrypt raw binary bytes
+    const fileBytes = new Uint8Array(await file.arrayBuffer());
+    const { iv: fileIv, ciphertext, key: fileKey } = await E2EE.encryptBytes(fileBytes);
 
-showToast("Uploading...");
+    showToast("Uploading...");
 
-// Encode binary ciphertext to safe ASCII Base64 so Cloudinary never corrupts UTF-8 bytes
-let binStr = "";
-const chunk = 0x8000;
-for (let i = 0; i < ciphertext.length; i += chunk) {
-  binStr += String.fromCharCode.apply(null, ciphertext.subarray(i, i + chunk));
-}
-const b64Cipher = btoa(binStr);
+    // 2. Upload raw encrypted binary consistently (matches sendVoiceNote & decodeE2EEMedia)
+    const encFile = new File([ciphertext], `${Date.now()}.enc`, { type: "application/octet-stream" });
+    const formData = new FormData();
+    formData.append("file", encFile);
+    formData.append("upload_preset", "Ehdra_Preset");
+    formData.append("raw", "true");
 
-const blob = new Blob([b64Cipher], { type: "text/plain" });
-const formData = new FormData();
-formData.append("file", blob, "encrypted_data.txt");
-formData.append("upload_preset", "Ehdra_Preset");
-formData.append("folder", `mofie/${currentUser.uid}/${new Date().toISOString().slice(0, 7)}`);
-formData.append("public_id", `${Date.now()}_${crypto.randomUUID().slice(0, 8)}.txt`);
-
-const uploadRes = await fetch(`https://api.cloudinary.com/v1_1/rirfqxoz/auto/upload`, {
-  method: "POST",
-  body: formData
-});
+    const uploadRes = await fetch(`${AI_PROXY_URL}/upload`, {
+      method: "POST",
+      body: formData
+    });
 
     if (!uploadRes.ok) {
       const errText = await uploadRes.text().catch(() => "");
@@ -7222,7 +7223,7 @@ const uploadRes = await fetch(`https://api.cloudinary.com/v1_1/rirfqxoz/auto/upl
     const mediaUrl = uploadData.secure_url || uploadData.url;
     if (!mediaUrl) throw new Error("Upload returned no URL");
 
-    // 3. Encrypt payload for Firestore
+    // 3. Encrypt metadata payload for Firestore
     const defaultLabel = {
       image: "📷 Photo",
       audio: "🎵 Audio",
@@ -7283,6 +7284,7 @@ const uploadRes = await fetch(`https://api.cloudinary.com/v1_1/rirfqxoz/auto/upl
     showAlert("Upload Error", error.message || "Failed to send media. Please try again.");
   }
 }
+
 
 // ═══════════════════════════════════════════════════════════════════════
 // SECURE DOCUMENT OPENER (FIXED)
