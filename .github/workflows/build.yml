@@ -118,3 +118,4 @@ jobs:
       with:
         name: Mofie-APK
         path: android/app/build/outputs/apk/debug/Mofie.apk
+        
