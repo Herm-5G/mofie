@@ -3066,6 +3066,94 @@ function renderAuth() {
   document.getElementById("ai-assistant-btn")?.remove();
   document.getElementById("ai-chat-window")?.remove();
 
+  // Inject responsive compact auth styles once
+  if (!document.getElementById("mofie-compact-auth-style")) {
+    const authStyle = document.createElement("style");
+    authStyle.id = "mofie-compact-auth-style";
+    authStyle.textContent = `
+      .auth-wrap {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        overflow-y: auto;
+        box-sizing: border-box;
+      }
+      .auth-card {
+        width: 100%;
+        max-width: 380px !important;
+        padding: 22px 24px !important;
+        margin: auto;
+        border-radius: 20px !important;
+        box-sizing: border-box;
+      }
+      .auth-card .logo-container {
+        margin-bottom: 4px !important;
+      }
+      .auth-card .butterfly-svg {
+        width: 32px !important;
+        height: 32px !important;
+      }
+      .auth-card .logo-text {
+        font-size: 24px !important;
+        margin: 4px 0 0 !important;
+      }
+      .auth-card .auth-tagline {
+        font-size: 12px !important;
+        margin-bottom: 14px !important;
+      }
+      .auth-card .tabs {
+        margin-bottom: 14px !important;
+      }
+      .auth-card .tabs button {
+        padding: 8px !important;
+        font-size: 13px !important;
+      }
+      .auth-card .input-group {
+        margin-bottom: 10px !important;
+      }
+      .auth-card input {
+        padding: 10px 14px !important;
+        font-size: 14px !important;
+        border-radius: 10px !important;
+      }
+      .auth-card .field-msg {
+        font-size: 11px !important;
+        margin-top: 2px !important;
+      }
+      .auth-card #submit-btn {
+        padding: 11px !important;
+        font-size: 14px !important;
+        margin-top: 4px !important;
+      }
+      .auth-card #forgot-pass-btn {
+        margin-top: 10px !important;
+        font-size: 12px !important;
+      }
+      .auth-card .auth-divider {
+        margin: 10px 0 !important;
+      }
+      .auth-card #google-btn,
+      .auth-card #phone-btn {
+        padding: 9px 12px !important;
+        font-size: 13px !important;
+        margin-bottom: 8px !important;
+      }
+      .auth-card .auth-desc {
+        font-size: 11.5px !important;
+        margin: 8px 0 10px !important;
+        line-height: 1.35 !important;
+      }
+      .auth-card .auth-footer-links {
+        margin-top: 8px !important;
+        font-size: 11px !important;
+      }
+    `;
+    document.head.appendChild(authStyle);
+  }
+
   appEl.innerHTML = `
     <div class="auth-wrap"><div class="auth-card">
       <div class="logo-container">
@@ -3083,29 +3171,29 @@ function renderAuth() {
         <div class="input-group" id="phone-group" style="display:none"><input id="reg-phone" type="tel" placeholder="Phone with country code (required)"><div class="field-msg" id="phone-msg"></div></div>
         <div class="input-group"><input id="pass" type="password" placeholder="Password" required><div class="field-msg" id="pass-msg"></div></div>
         <button type="submit" id="submit-btn"><span class="btn-text">Login</span></button>
-        <div id="forgot-pass-btn" style="text-align:center;margin-top:15px;font-size:13px;color:var(--user-accent-2);cursor:pointer">Forgot Password?</div>
+        <div id="forgot-pass-btn" style="text-align:center;color:var(--user-accent-2);cursor:pointer">Forgot Password?</div>
         <div class="error" id="err" aria-live="polite"></div>
         <div class="auth-status" id="auth-status" aria-live="polite"></div>
       </form>
-      <div class="auth-divider" style="text-align:center;margin:14px 0;color:var(--text-muted);font-size:12px">or</div>
+      <div class="auth-divider" style="text-align:center;color:var(--text-muted);font-size:12px">or</div>
       <button type="button" id="google-btn"
-        style="width:100%;padding:11px;margin-bottom:8px;display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:#333;border:1px solid #ddd;border-radius:8px;font-weight:600;cursor:pointer">
-        <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.4 5.4 2.5 13.3l7.8 6.1C12.2 13.5 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.1 5.4-4.5 7l7.1 5.5c4.1-3.8 6.1-9.4 6.1-17z"/><path fill="#FBBC05" d="M10.3 28.6c-.5-1.5-.8-3-.8-4.6s.3-3.1.8-4.6l-7.8-6.1C.9 16.7 0 20.3 0 24s.9 7.3 2.5 10.7l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.2 0 11.5-2.1 15.3-5.7l-7.1-5.5c-2 1.4-4.6 2.2-8.2 2.2-6.4 0-11.8-4-13.7-9.9l-7.8 6.1C6.4 42.6 14.6 48 24 48z"/></svg>
+        style="width:100%;display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:#333;border:1px solid #ddd;border-radius:8px;font-weight:600;cursor:pointer">
+        <svg width="16" height="16" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.4 5.4 2.5 13.3l7.8 6.1C12.2 13.5 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.1 5.4-4.5 7l7.1 5.5c4.1-3.8 6.1-9.4 6.1-17z"/><path fill="#FBBC05" d="M10.3 28.6c-.5-1.5-.8-3-.8-4.6s.3-3.1.8-4.6l-7.8-6.1C.9 16.7 0 20.3 0 24s.9 7.3 2.5 10.7l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.2 0 11.5-2.1 15.3-5.7l-7.1-5.5c-2 1.4-4.6 2.2-8.2 2.2-6.4 0-11.8-4-13.7-9.9l-7.8 6.1C6.4 42.6 14.6 48 24 48z"/></svg>
         Continue with Google
       </button>
       <button type="button" id="phone-btn"
-        style="width:100%;padding:11px;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--user-accent-2,#4b7bec);color:#fff;border:none;border-radius:8px;font-weight:600;cursor:pointer">
+        style="width:100%;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--user-accent-2,#4b7bec);color:#fff;border:none;border-radius:8px;font-weight:600;cursor:pointer">
         📱 Continue with Phone
       </button>
-      <p style="text-align:center;font-size:13px;color:var(--text-muted);margin:8px 0 18px;line-height:1.45;">
+      <p class="auth-desc" style="text-align:center;color:var(--text-muted);">
         Mofie is a fast, end-to-end encrypted messaging and voice/video calling app with disappearing messages, group chats, and an AI assistant.
       </p>
-      <div style="text-align:center;margin-top:18px;font-size:12px;color:var(--text-muted);">
+      <div class="auth-footer-links" style="text-align:center;color:var(--text-muted);">
         <a href="privacy.html" style="color:var(--user-accent-2);text-decoration:none;">Privacy Policy</a> · 
         <a href="terms.html" style="color:var(--user-accent-2);text-decoration:none;">Terms of Service</a>
       </div>
     </div></div>`;
-
+  
   const $ = id => document.getElementById(id);
   const emailInput = $("email"), userInput = $("username"), passInput = $("pass"),
         phoneInput = $("reg-phone"), form = $("auth-form"), errEl = $("err"),
