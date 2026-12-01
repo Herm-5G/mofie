@@ -5938,6 +5938,7 @@ async function reserveUsernameAndPhone(username, phone, uid, userData) {
 }
 
 async function signInWithGoogle() {
+async function signInWithGoogle() {
   const isNative = window.Capacitor?.isNativePlatform?.();
 
   if (isNative) {
@@ -5945,16 +5946,19 @@ async function signInWithGoogle() {
     if (!NativeGoogleAuth) {
       throw new Error("NativeGoogleAuth plugin not registered in MainActivity.");
     }
+    
+    // 👇 Your real Web Client ID is now here 👇
     const res = await NativeGoogleAuth.signIn({
-      webClientId: "850385336150-YOUR_REAL_WEB_CLIENT_://googleusercontent.com"
+      webClientId: "850385336150-tegjva4489obsngtfbbl07rgj5jsq2n.apps.googleusercontent.com" 
     });
+    
     if (!res?.idToken) throw new Error("Google Sign-In did not return an ID token.");
     const credential = GoogleAuthProvider.credential(res.idToken);
     await signInWithCredential(auth, credential);
     return;
   }
 
-  // Web browser fallback
+  // Web browser fallback (for when running in a normal browser)
   const provider = new GoogleAuthProvider();
   try {
     await signInWithPopup(auth, provider);
