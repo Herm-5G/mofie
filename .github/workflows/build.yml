@@ -42,7 +42,6 @@ jobs:
         npx cap sync android
 
     # 1. Generate base icons from your root icon.png
-    # Make sure icon.png is in the root of your repository!
     - name: Generate Base App Icons & Splash
       run: |
         mkdir -p assets
@@ -51,13 +50,13 @@ jobs:
         cp icon.png assets/splash-dark.png
         npx @capacitor/assets generate --android --iconBackgroundColor '#000000' --iconBackgroundColorDark '#000000' --splashBackgroundColor '#000000'
 
-    # 2. Purge conflicting adaptive icon folders (CRITICAL FIX for generic icon)
+    # 2. Purge conflicting adaptive icon folders
     - name: Purge conflicting assets
       run: |
         rm -rf android/app/src/main/res/mipmap-anydpi-v26
         rm -rf android/app/src/main/res/mipmap-anydpi-v31
 
-    # 3. Overlay your custom Native Files (styles.xml, splash_centered.xml, etc.)
+    # 3. Overlay your custom Native Files
     - name: Overlay Custom Native Files
       run: |
         cp -r native-overrides/. android/app/src/main/
@@ -69,10 +68,10 @@ jobs:
         echo "--- Mipmap-anydpi-v26 Folder ---"
         ls -la android/app/src/main/res/mipmap-anydpi-v26/
 
-    # 4. Add Firebase AND SplashScreen Dependencies
+    # 4. Add Dependencies (INCLUDING Google Play Services Auth)
     - name: Add Dependencies to build.gradle
       run: |
-        sed -i "/dependencies {/a \    implementation platform('com.google.firebase:firebase-bom:32.7.0')\n    implementation 'com.google.firebase:firebase-messaging'\n    implementation 'androidx.core:core-splashscreen:1.0.1'" android/app/build.gradle
+        sed -i "/dependencies {/a \    implementation platform('com.google.firebase:firebase-bom:32.7.0')\n    implementation 'com.google.firebase:firebase-messaging'\n    implementation 'com.google.android.gms:play-services-auth:20.7.0'\n    implementation 'androidx.core:core-splashscreen:1.0.1'" android/app/build.gradle
 
     - name: Patch Gradle for Firebase plugin
       run: |
@@ -99,6 +98,9 @@ jobs:
         else
           echo "$GOOGLE_SERVICES_JSON_BASE64" | tr -d '[:space:]' | base64 -d > android/app/google-services.json
           echo "✅ google-services.json created successfully."
+          echo "--- VERIFYING JSON CONTENT ---"
+          head -c 500 android/app/google-services.json
+          echo -e "\n------------------------------"
         fi
 
     # 5. Build the APK
@@ -118,4 +120,3 @@ jobs:
       with:
         name: Mofie-APK
         path: android/app/build/outputs/apk/debug/Mofie.apk
-        
