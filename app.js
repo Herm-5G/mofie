@@ -5937,7 +5937,7 @@ async function reserveUsernameAndPhone(username, phone, uid, userData) {
   });
 }
 
-async function signInWithGoogle() {
+
 async function signInWithGoogle() {
   const isNative = window.Capacitor?.isNativePlatform?.();
 
