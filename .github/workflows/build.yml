@@ -100,20 +100,15 @@ jobs:
           echo "✅ google-services.json created successfully."
         fi
 
-    # 🚨 NEW STEP: Print the SHA-1 Fingerprint for Google Sign-In
-    - name: Print Debug SHA-1 Fingerprint
+    # 🚨 SAFE SHA-1 EXTRACTION STEP
+    - name: Print SHA-1 Fingerprint
       run: |
-        # Create a debug keystore if GitHub runner doesn't have one
-        if [ ! -f ~/.android/debug.keystore ]; then
-          mkdir -p ~/.android
-          keytool -genkey -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-        fi
-        
+        cd android
+        chmod +x gradlew
         echo "======================================================"
-        echo "🔑 COPY THIS SHA-1 AND ADD IT TO GOOGLE CLOUD CONSOLE 🔑"
+        echo "🔑 LOOK FOR 'Variant: debug' AND COPY THE 'SHA1:' LINE 🔑"
         echo "======================================================"
-        keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android | grep SHA1
-        echo "======================================================"
+        ./gradlew signingReport
 
     # 5. Build the APK
     - name: Build APK
