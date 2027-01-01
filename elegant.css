@@ -900,3 +900,304 @@ height: 40px !important;
 z-index: 120 !important;
 }
 }
+/* ═══════════════════════════════════════════════════════════════════════
+   PREMIUM CALL SCREEN V2 (GLASS DOCK, PULSE RINGS & MINI PILL)
+   ═══════════════════════════════════════════════════════════════════════ */
+.call-overlay.mofie-call-v2 {
+  position: fixed !important;
+  inset: 0 !important;
+  background: radial-gradient(circle at 50% 32%, #132a27 0%, #0b141a 68%, #060b0e 100%) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  padding: calc(18px + env(safe-area-inset-top, 0px)) 20px calc(28px + env(safe-area-inset-bottom, 0px)) !important;
+  z-index: 999999 !important;
+  overflow: hidden !important;
+  color: #ffffff !important;
+}
+
+.mc-ambient-bg {
+  position: absolute;
+  inset: -40px;
+  background-size: cover;
+  background-position: center;
+  filter: blur(55px) brightness(0.32) saturate(1.4);
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Top Bar */
+.mc-top-bar {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  max-width: 720px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mc-pill-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.mc-e2ee-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.mc-signal-pill {
+  padding: 5px 10px;
+  border-radius: 12px;
+  background: rgba(0, 168, 132, 0.22);
+  border: 1px solid rgba(0, 168, 132, 0.45);
+  color: #34d399;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Center Stage & Pulse Rings */
+.mc-voice-center,
+.remote-video-placeholder {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin: auto 0;
+}
+
+.mc-avatar-stage {
+  position: relative;
+  width: 128px;
+  height: 128px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 22px;
+}
+
+.mc-pulse-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(0, 168, 132, 0.55);
+  animation: mcPulse 2.4s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+}
+
+.mc-pulse-ring.delay {
+  animation-delay: 1.2s;
+}
+
+@keyframes mcPulse {
+  0%   { transform: scale(0.95); opacity: 0.85; }
+  100% { transform: scale(1.65); opacity: 0; }
+}
+
+.call-overlay.mofie-call-v2 .call-avatar {
+  position: relative;
+  z-index: 2;
+  width: 112px !important;
+  height: 112px !important;
+  border-radius: 50% !important;
+  background: linear-gradient(135deg, #00A884, #059669) !important;
+  box-shadow: 0 12px 36px rgba(0, 168, 132, 0.4), inset 0 0 0 3px rgba(255, 255, 255, 0.2) !important;
+  font-size: 44px !important;
+  font-weight: 800 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+}
+
+.call-overlay.mofie-call-v2 .call-name {
+  font-size: 26px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.4px !important;
+  margin-bottom: 6px !important;
+}
+
+.call-overlay.mofie-call-v2 .call-status {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  color: #34d399 !important;
+  letter-spacing: 0.3px !important;
+}
+
+/* Sound Wave Bars */
+.mc-wave-bars {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 22px;
+  margin-top: 16px;
+}
+
+.mc-wave-bars span {
+  width: 3.5px;
+  height: 8px;
+  border-radius: 3px;
+  background: #00A884;
+  animation: mcWave 1s ease-in-out infinite alternate;
+}
+
+.mc-wave-bars span:nth-child(2) { animation-delay: 0.15s; height: 14px; }
+.mc-wave-bars span:nth-child(3) { animation-delay: 0.3s; height: 20px; }
+.mc-wave-bars span:nth-child(4) { animation-delay: 0.15s; height: 14px; }
+.mc-wave-bars span:nth-child(5) { animation-delay: 0.4s; height: 8px; }
+
+@keyframes mcWave {
+  0%   { transform: scaleY(0.45); opacity: 0.5; }
+  100% { transform: scaleY(1.15); opacity: 1; }
+}
+
+/* Bottom Glassmorphism Control Dock */
+.mc-dock-wrap {
+  position: relative;
+  z-index: 20;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.call-actions.mc-glass-dock {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 20px !important;
+  padding: 14px 24px !important;
+  border-radius: 32px !important;
+  background: rgba(24, 34, 41, 0.72) !important;
+  backdrop-filter: blur(22px) !important;
+  -webkit-backdrop-filter: blur(22px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5) !important;
+}
+
+.call-actions.mc-glass-dock.incoming-dock {
+  gap: 48px !important;
+  padding: 16px 36px !important;
+}
+
+.mc-btn-unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.mc-btn-unit span {
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.call-overlay.mofie-call-v2 .call-btn {
+  width: 54px !important;
+  height: 54px !important;
+  border-radius: 50% !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #ffffff !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: transform 0.15s ease, background 0.2s ease !important;
+}
+
+.call-overlay.mofie-call-v2 .call-btn:hover {
+  background: rgba(255, 255, 255, 0.2) !important;
+  transform: translateY(-2px);
+}
+
+.call-overlay.mofie-call-v2 .call-btn.active,
+.call-overlay.mofie-call-v2 .call-btn.muted {
+  background: #ffffff !important;
+  color: #0b141a !important;
+}
+
+.call-overlay.mofie-call-v2 .call-btn.end,
+.call-overlay.mofie-call-v2 .call-btn.decline {
+  background: #ef4444 !important;
+  color: #ffffff !important;
+  box-shadow: 0 8px 22px rgba(239, 68, 68, 0.45) !important;
+}
+
+.call-overlay.mofie-call-v2 .call-btn.accept {
+  background: #10b981 !important;
+  color: #ffffff !important;
+  box-shadow: 0 8px 22px rgba(16, 185, 129, 0.45) !important;
+}
+
+.mc-accept-bounce {
+  animation: mcBounce 1.2s infinite ease-in-out;
+}
+
+@keyframes mcBounce {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.1); }
+}
+
+/* Video Mode Local PiP Card */
+.call-overlay.video-mode .call-local-wrap {
+  position: absolute !important;
+  right: 20px !important;
+  bottom: 126px !important;
+  width: 118px !important;
+  height: 164px !important;
+  border-radius: 18px !important;
+  overflow: hidden !important;
+  border: 2px solid rgba(255, 255, 255, 0.25) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6) !important;
+  z-index: 15 !important;
+}
+
+/* Minimized Floating Call Pill */
+#mofie-call-mini-pill {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: #00A884;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 8px 24px rgba(0, 168, 132, 0.45);
+  z-index: 999999;
+  cursor: pointer;
+}
+
+.mc-mini-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffffff;
+  animation: mcPulse 1.4s infinite;
+}
