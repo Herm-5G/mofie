@@ -6268,34 +6268,71 @@ function scheduleGhostDeletion(chatId, msgId, msgData, convData) {
 
 async function sendAction() {
   if (isSending) return;
-  if (!(await ensureE2EE())) return;
-  
   const inp = document.getElementById("msg-input");
   const text = inp.value.trim();
   if (!text || !currentChatId || !currentConvData) return;
-  
-  // Check if YOU blocked THEM
-  if (!currentConvData.isGroup && currentUser.blockedUsers?.includes(currentOtherId))
+
+  if (!currentConvData.isGroup && currentUser.blockedUsers?.includes(currentOtherId)) {
     return showToast("You have blocked this user. Unblock them to send messages.");
+  }
   if (!currentConvData.participants?.length) return showToast("Chat not ready");
-  
-  isSending = true;
 
+  const chatId = currentChatId;
+  const otherId = currentOtherId;
+  const convSnapshot = currentConvData;
   const savedReply = replyToMsg;
-  const isGhostActive = !!currentConvData.ghostMode?.[currentUser.uid];
-  // Keep normal 24h fallback TTL so unread ghost messages survive until the receiver opens the chat
-  const expireAt = Timestamp.fromMillis(Date.now() + (currentConvData.timer || MESSAGE_TTL_MS));
+  const isGhostActive = !!convSnapshot.ghostMode?.[currentUser.uid];
+  const clientTs = Date.now();
+  const tempId = "opt_" + clientTs;
 
-  const payload = { text };
-  if (isGhostActive) payload.isGhost = true;
-  if (savedReply) {
-    payload.replyToId = savedReply.id;
-    payload.replyToText = savedReply.text;
-    payload.replyToSender = savedReply.senderName;
+  inp.value = "";
+  cancelReply();
+  localStorage.removeItem(`mofie_draft_${chatId}`);
+
+  const sb = document.getElementById("send-btn");
+  if (sb) {
+    sb.classList.add("sending");
+    setTimeout(() => sb.classList.remove("sending"), 320);
+    sb.innerHTML = ICONS.mic;
+    sb.dataset.mode = "mic";
+  }
+
+  const optimisticMsg = {
+    _id: tempId,
+    senderId: currentUser.uid,
+    senderName: currentUser.displayName,
+    createdAt: clientTs,
+    type: "text",
+    text: text,
+    isGhost: isGhostActive,
+    replyToId: savedReply ? savedReply.id : null,
+    replyToText: savedReply ? savedReply.text : null,
+    replyToSender: savedReply ? savedReply.senderName : null,
+    reactions: {},
+    clientTs: clientTs
+  };
+
+  const msgsEl = document.getElementById("messages");
+  if (msgsEl) {
+    const wrap = document.createElement("div");
+    wrap.innerHTML = buildMessageRowHTML(optimisticMsg, tempId, convSnapshot, otherId, !!convSnapshot.isGroup);
+    const row = wrap.firstElementChild;
+    row.style.opacity = "0.75";
+    msgsEl.appendChild(row);
+    msgsEl.scrollTop = msgsEl.scrollHeight;
   }
 
   try {
-    const enc = await E2EE.encryptPayload(db, currentUser, currentChatId, payload);
+    const payload = { text };
+    if (isGhostActive) payload.isGhost = true;
+    if (savedReply) {
+      payload.replyToId = savedReply.id;
+      payload.replyToText = savedReply.text;
+      payload.replyToSender = savedReply.senderName;
+    }
+
+    const enc = await E2EE.encryptPayload(db, currentUser, chatId, payload);
+    const expireAt = Timestamp.fromMillis(Date.now() + (convSnapshot.timer || MESSAGE_TTL_MS));
 
     const msgData = {
       senderId: currentUser.uid,
@@ -6306,22 +6343,10 @@ async function sendAction() {
       ghostReadAt: null,
       iv: enc.iv,
       ciphertext: enc.ciphertext,
-      expireAt,
+      expireAt: expireAt,
       reactions: {},
-      clientTs: Date.now()
+      clientTs: clientTs
     };
-
-    inp.value = ""; 
-    cancelReply();
-    if (currentChatId) localStorage.removeItem(`mofie_draft_${currentChatId}`);
-
-    const sb = document.getElementById("send-btn");
-    if (sb) { 
-      sb.classList.add("sending"); 
-      setTimeout(() => sb.classList.remove("sending"), 320);
-      sb.innerHTML = ICONS.mic; 
-      sb.dataset.mode = "mic"; 
-    }
 
     const updates = {
       lastMessage: isGhostActive ? "👻 Ghost message" : text.slice(0, 80),
@@ -6330,57 +6355,26 @@ async function sendAction() {
       lastMessageSenderName: currentUser.displayName || currentUser.username || "User",
       lastMessageTime: serverTimestamp(),
       updatedAt: serverTimestamp(),
-      clearedBy: arrayRemove(...currentConvData.participants),
+      clearedBy: arrayRemove(...convSnapshot.participants),
       [`typing.${currentUser.uid}`]: null
     };
 
-    currentConvData.participants.forEach(p => {
+    convSnapshot.participants.forEach(p => {
       if (p !== currentUser.uid) updates[`unreadCounts.${p}`] = increment(1);
     });
 
     await Promise.all([
-      addDoc(collection(db, "conversations", currentChatId, "messages"), msgData),
-      updateDoc(doc(db, "conversations", currentChatId), updates)
+      addDoc(collection(db, "conversations", chatId, "messages"), msgData),
+      updateDoc(doc(db, "conversations", chatId), updates)
     ]);
-    triggerPush(currentChatId, isGhostActive ? "👻 Ghost message" : text, currentConvData);
+
+    triggerPush(chatId, isGhostActive ? "👻 Ghost message" : text, convSnapshot);
   } catch (err) {
-    // 1. Handle E2EE Error
-    if (err.message && err.message.includes("has not enabled E2EE yet")) {
-      showAlert(
-        "Encryption Not Ready", 
-        "This user hasn't opened the app recently to generate their security keys. Ask them to open Mofie and log in before you can send encrypted messages.",
-        false
-      );
-    } 
-    // 2. Handle Blocked User (Firebase Permission Denied)
-    else if (err.code === 'permission-denied' || (err.message && err.message.includes("Missing or insufficient permissions"))) {
-      showAlert(
-        "😥", 
-        "Ooops! User has restricted who can message them.",
-        false
-      );
-      
-      // Optional: Disable the input box so you don't keep trying to send
-      inp.disabled = true;
-      const sb = document.getElementById("send-btn");
-      if (sb) sb.disabled = true;
-      inp.placeholder = "You cannot message this user.";
-      
-    } 
-    // 3. Handle all other errors
-    else {
-      showAlert("Error", err.message, false);
-    }
-    
-    // Restore the text and reply if sending failed
-    inp.value = text;
-    if (savedReply) setReply(savedReply, savedReply.senderName, savedReply.senderName === "You");
-  } finally {
-    isSending = false;
-    const sb = document.getElementById("send-btn");
-    if (sb) {
-      sb.innerHTML = inp.value.trim() ? ICONS.send : ICONS.mic;
-      sb.dataset.mode = inp.value.trim() ? "send" : "mic";
+    document.querySelector(`.msg-row[data-msg-id="${tempId}"]`)?.remove();
+    if (err.code === "permission-denied" || (err.message && err.message.includes("Missing or insufficient permissions"))) {
+      showAlert("😥", "Ooops! User has restricted who can message them.", false);
+    } else {
+      showToast("Failed to send: " + err.message);
     }
   }
 }
