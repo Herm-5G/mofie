@@ -5163,7 +5163,6 @@ let globalChatHeartbeat = null;
 window.openChat = async function (chatId, otherId, name, photoURL, isGroup = false) {
   if (!chatId) return;
 
-  // 1. Clean up previous chat listeners & heartbeat
   if (unsubMessages) { unsubMessages(); unsubMessages = null; }
   if (unsubConvMeta) { unsubConvMeta(); unsubConvMeta = null; }
   if (globalChatHeartbeat) { clearInterval(globalChatHeartbeat); globalChatHeartbeat = null; }
@@ -5174,20 +5173,17 @@ window.openChat = async function (chatId, otherId, name, photoURL, isGroup = fal
     }).catch(() => {});
   }
 
-  // 2. Update active chat state
   currentChatId = chatId;
   currentOtherId = otherId || null;
   currentChatMeta = { name: name || "Chat", photoURL: photoURL || null, isGroup: !!isGroup };
   currentMessages = [];
   cancelReply();
 
-  // 3. Open chat window UI
   const chatWin = document.getElementById("chat-window");
   const appContainer = document.querySelector(".app-container");
   if (chatWin) chatWin.classList.add("active");
   if (appContainer) appContainer.classList.add("chat-open");
 
-  // 4. Populate Header UI
   const nameEl = document.getElementById("other-name");
   const avEl = document.getElementById("other-av");
   const statusEl = document.getElementById("other-status");
@@ -5202,7 +5198,6 @@ window.openChat = async function (chatId, otherId, name, photoURL, isGroup = fal
   if (statusEl) statusEl.textContent = isGroup ? "Group chat" : "Connecting…";
   if (dotEl) dotEl.className = "status-dot";
 
-  // Toggle voice/video call buttons (DMs only)
   if (typeof window.__mofieInjectCallButton === "function") {
     window.__mofieInjectCallButton();
   }
@@ -5211,7 +5206,6 @@ window.openChat = async function (chatId, otherId, name, photoURL, isGroup = fal
   if (vBtn) vBtn.style.display = isGroup ? "none" : "flex";
   if (aBtn) aBtn.style.display = isGroup ? "none" : "flex";
 
-  // Wire header back button & info menu
   const backBtn = document.getElementById("back-btn");
   if (backBtn) {
     backBtn.onclick = () => {
@@ -5239,7 +5233,6 @@ window.openChat = async function (chatId, otherId, name, photoURL, isGroup = fal
     };
   }
 
-  // Restore saved message draft
   const msgInput = document.getElementById("msg-input");
   const sendBtn = document.getElementById("send-btn");
   if (msgInput) {
@@ -5252,7 +5245,6 @@ window.openChat = async function (chatId, otherId, name, photoURL, isGroup = fal
   }
   updateComposerBlockState();
 
-  // 5. Mark chat as read & start active presence heartbeat
   const markRead = () => {
     updateDoc(doc(db, "conversations", chatId), {
       [`unreadCounts.${currentUser.uid}`]: 0,
@@ -5261,15 +5253,16 @@ window.openChat = async function (chatId, otherId, name, photoURL, isGroup = fal
     }).catch(() => {});
   };
   markRead();
+
+  // 25s power-saving heartbeat (instead of 8s)
   globalChatHeartbeat = setInterval(() => {
     if (document.visibilityState === "visible" && currentChatId === chatId) {
       updateDoc(doc(db, "conversations", chatId), {
         [`activeInChat.${currentUser.uid}`]: Date.now()
       }).catch(() => {});
     }
-  }, 8000);
+  }, 25000);
 
-  // 6. Listen to Conversation Metadata (timer, wallpaper, typing, online status)
   unsubConvMeta = onSnapshot(doc(db, "conversations", chatId), async (snap) => {
     if (!snap.exists()) return;
     const conv = snap.data();
@@ -5302,24 +5295,25 @@ window.openChat = async function (chatId, otherId, name, photoURL, isGroup = fal
     }
   });
 
-  // 7. Subscribe & Decrypt Messages
   const msgsEl = document.getElementById("messages");
   if (msgsEl) {
     msgsEl.innerHTML = `<div style="text-align:center;padding:30px;color:var(--text-muted)">Loading messages…</div>`;
   }
   attachScrollListener();
 
+  // Fetch latest 40 messages descending, then reverse in memory to save reads & RAM
   const msgsQuery = query(
     collection(db, "conversations", chatId, "messages"),
-    orderBy("clientTs", "asc")
+    orderBy("clientTs", "desc"),
+    limit(40)
   );
 
   unsubMessages = onSnapshot(msgsQuery, async (snap) => {
     const conv = currentConvData || { participants: isGroup ? [] : [currentUser.uid, otherId] };
+    const orderedDocs = snap.docs.slice().reverse();
 
-    // Decrypt all message docs in parallel
     const decryptedDocs = await Promise.all(
-      snap.docs.map(async (d) => {
+      orderedDocs.map(async (d) => {
         const raw = d.data();
         if (raw.ciphertext && raw.ciphertext !== "plain") {
           try {
@@ -5343,7 +5337,6 @@ window.openChat = async function (chatId, otherId, name, photoURL, isGroup = fal
       msgsEl.scrollTop = msgsEl.scrollHeight;
     }
 
-    // Clear unread badge if new incoming message arrived while viewing
     const hasUnreadIncoming = snap.docs.some(d => d.data().senderId !== currentUser.uid);
     if (hasUnreadIncoming && document.visibilityState === "visible") {
       markRead();
