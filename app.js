@@ -7771,7 +7771,7 @@ async function decodeE2EEMedia(container) {
     const loader = el.parentElement?.querySelector(".e2ee-loader");
 
     if (!url || !keyB64 || !iv) {
-      if (loader) loader.textContent = "⚠️ Media data missing";
+      if (loader) loader.textContent = "⚠️ Missing media key";
       continue;
     }
 
@@ -7788,24 +7788,24 @@ async function decodeE2EEMedia(container) {
         const rawBytes = new Uint8Array(await res.arrayBuffer());
         let cipherBytes = rawBytes;
 
-        let isBase64Text = rawBytes.length > 0 && rawBytes.length % 4 === 0;
-        const checkLen = Math.min(rawBytes.length, 64);
-        for (let i = 0; i < checkLen && isBase64Text; i++) {
-          const b = rawBytes[i];
-          const ok =
-            (b >= 65 && b <= 90) ||
-            (b >= 97 && b <= 122) ||
-            (b >= 48 && b <= 57) ||
-            b === 43 || b === 47 || b === 61 || b === 10 || b === 13;
-          if (!ok) isBase64Text = false;
-        }
-
-        if (isBase64Text) {
-          try {
-            const cleanB64 = new TextDecoder().decode(rawBytes).replace(/\s+/g, "");
-            cipherBytes = unb64(cleanB64);
-          } catch (_) {
-            cipherBytes = rawBytes;
+        // Check if Cloudinary returned Base64 text instead of raw binary
+        if (rawBytes.length > 0 && rawBytes.length % 4 === 0) {
+          let isB64 = true;
+          const checkLen = Math.min(rawBytes.length, 64);
+          for (let i = 0; i < checkLen; i++) {
+            const b = rawBytes[i];
+            const ok = (b >= 65 && b <= 90) || (b >= 97 && b <= 122) ||
+                       (b >= 48 && b <= 57) || b === 43 || b === 47 ||
+                       b === 61 || b === 10 || b === 13;
+            if (!ok) { isB64 = false; break; }
+          }
+          if (isB64) {
+            try {
+              const clean = new TextDecoder().decode(rawBytes).replace(/\s+/g, "");
+              cipherBytes = unb64(clean);
+            } catch (_) {
+              cipherBytes = rawBytes;
+            }
           }
         }
 
@@ -7818,14 +7818,22 @@ async function decodeE2EEMedia(container) {
       }
 
       if (el.tagName === "IMG") {
+        el.onload = () => {
+          el.style.setProperty("display", "block", "important");
+          if (loader) loader.remove();
+        };
+        el.onerror = () => {
+          el.dataset.e2eeReady = "0";
+          if (loader) loader.textContent = "⚠️ Image decode error";
+        };
         el.src = blobUrl;
-        el.style.display = "block";
-        if (loader) loader.remove();
       } else if (el.tagName === "VIDEO") {
+        el.onloadeddata = () => {
+          el.style.setProperty("display", "block", "important");
+          if (loader) loader.remove();
+        };
         el.src = blobUrl;
-        el.style.display = "block";
         el.load();
-        if (loader) loader.remove();
       } else if (el.tagName === "AUDIO") {
         el.src = blobUrl;
       } else if (el.tagName === "A") {
@@ -7842,7 +7850,7 @@ async function decodeE2EEMedia(container) {
       console.error("[E2EE media decode failed]", err);
       if (loader) {
         loader.style.color = "#fca5a5";
-        loader.textContent = `🔒 Failed to load (${err.message})`;
+        loader.textContent = `🔒 Failed: ${err.message}`;
       }
     }
   }
