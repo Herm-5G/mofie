@@ -5457,14 +5457,15 @@ function buildMessageRowHTML(m, docId, convData, otherId, isGroup) {
   let contentHTML;
   switch (m.type) {
     case "ai_image":
-      contentHTML = `<img loading="lazy" src="${escapeHtml(m.mediaUrl || '')}" alt="AI Image" style="display:block;width:240px;max-width:100%;border-radius:10px;object-fit:cover;cursor:pointer;" onclick="event.stopPropagation();openMediaViewer('image','${docId}')">`;
+      contentHTML = `<img src="${escapeHtml(m.mediaUrl || '')}" alt="AI Image" style="display:block;width:240px;max-width:100%;border-radius:10px;object-fit:cover;cursor:pointer;" onclick="event.stopPropagation();openMediaViewer('image','${docId}')">`;
       break;
     case "image": {
       const cap = m.text && m.text !== "📷 Photo"
         ? `<div style="margin-top:6px;font-size:14px;">${escapeHtml(m.text)}</div>`
         : "";
-      contentHTML = `<div style="width:240px;max-width:100%;">
-        <img loading="lazy" data-e2ee-media data-url="${escapeHtml(m.mediaUrl || '')}" data-key-b64="${escapeHtml(m.fileKeyB64 || '')}" data-iv="${escapeHtml(m.fileIv || '')}" data-mime="${escapeHtml(m.mimeType || 'image/jpeg')}" alt="🔒 Decrypting..." style="display:block;width:240px;max-width:100%;min-height:160px;border-radius:10px;background:rgba(0,0,0,0.22);object-fit:cover;cursor:pointer;" onclick="event.stopPropagation();openMediaViewer('image','${docId}')">
+      contentHTML = `<div class="e2ee-media-box" style="width:240px;max-width:100%;">
+        <div class="e2ee-loader" style="width:240px;max-width:100%;height:180px;border-radius:10px;background:rgba(0,0,0,0.22);display:flex;align-items:center;justify-content:center;font-size:12px;color:rgba(255,255,255,0.8);">Loading photo…</div>
+        <img data-e2ee-media data-url="${escapeHtml(m.mediaUrl || '')}" data-key-b64="${escapeHtml(m.fileKeyB64 || '')}" data-iv="${escapeHtml(m.fileIv || '')}" data-mime="${escapeHtml(m.mimeType || 'image/jpeg')}" alt="Photo" style="display:none;width:240px;max-width:100%;border-radius:10px;object-fit:cover;cursor:pointer;" onclick="event.stopPropagation();openMediaViewer('image','${docId}')">
         ${cap}
       </div>`;
       break;
@@ -5473,8 +5474,9 @@ function buildMessageRowHTML(m, docId, convData, otherId, isGroup) {
       const cap = m.text && m.text !== "🎬 Video"
         ? `<div style="margin-top:6px;font-size:14px;">${escapeHtml(m.text)}</div>`
         : "";
-      contentHTML = `<div style="width:260px;max-width:100%;">
-        <video data-e2ee-media controls playsinline preload="metadata" data-url="${escapeHtml(m.mediaUrl || '')}" data-key-b64="${escapeHtml(m.fileKeyB64 || '')}" data-iv="${escapeHtml(m.fileIv || '')}" data-mime="${escapeHtml(m.mimeType || 'video/mp4')}" style="display:block;width:260px;max-width:100%;min-height:160px;border-radius:10px;max-height:320px;background:rgba(0,0,0,0.28)"></video>
+      contentHTML = `<div class="e2ee-media-box" style="width:260px;max-width:100%;">
+        <div class="e2ee-loader" style="width:260px;max-width:100%;height:180px;border-radius:10px;background:rgba(0,0,0,0.28);display:flex;align-items:center;justify-content:center;font-size:12px;color:rgba(255,255,255,0.8);">Loading video…</div>
+        <video data-e2ee-media controls playsinline preload="metadata" data-url="${escapeHtml(m.mediaUrl || '')}" data-key-b64="${escapeHtml(m.fileKeyB64 || '')}" data-iv="${escapeHtml(m.fileIv || '')}" data-mime="${escapeHtml(m.mimeType || 'video/mp4')}" style="display:none;width:260px;max-width:100%;border-radius:10px;max-height:320px;background:#000"></video>
         ${cap}
       </div>`;
       break;
