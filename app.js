@@ -2856,13 +2856,6 @@ async function getUserCached(uid) {
   }
 }
 
-function subscribeToUsers() {
-  if (unsubUsers) unsubUsers();
-  unsubUsers = onSnapshot(collection(db, "users"), snap => {
-    snap.forEach(d => userCache.set(d.id, { data: d.data(), ts: Date.now() }));
-    scheduleChatListRender();
-  }, e => console.warn("users sub:", e.message));
-}
 
 function watchSelfForBan() {
   if (unsubSelfBan) { unsubSelfBan(); unsubSelfBan = null; }
