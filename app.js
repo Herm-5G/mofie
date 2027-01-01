@@ -7630,7 +7630,12 @@ async function decodeE2EEMedia(container) {
     const url = el.dataset.url;
     const keyB64 = el.dataset.keyB64;
     const iv = el.dataset.iv;
-    if (!url || !keyB64 || !iv) continue;
+    const loader = el.parentElement?.querySelector(".e2ee-loader");
+
+    if (!url || !keyB64 || !iv) {
+      if (loader) loader.textContent = "⚠️ Media data missing";
+      continue;
+    }
 
     el.dataset.e2eeReady = "1";
 
@@ -7676,15 +7681,13 @@ async function decodeE2EEMedia(container) {
 
       if (el.tagName === "IMG") {
         el.src = blobUrl;
-        el.style.width = "240px";
-        el.style.height = "auto";
-        el.style.minHeight = "unset";
-        el.style.background = "transparent";
+        el.style.display = "block";
+        if (loader) loader.remove();
       } else if (el.tagName === "VIDEO") {
         el.src = blobUrl;
-        el.style.width = "260px";
-        el.style.minHeight = "160px";
+        el.style.display = "block";
         el.load();
+        if (loader) loader.remove();
       } else if (el.tagName === "AUDIO") {
         el.src = blobUrl;
       } else if (el.tagName === "A") {
@@ -7699,11 +7702,10 @@ async function decodeE2EEMedia(container) {
     } catch (err) {
       el.dataset.e2eeReady = "0";
       console.error("[E2EE media decode failed]", err);
-
-      const errBox = document.createElement("div");
-      errBox.style.cssText = "padding:10px 12px;font-size:12px;color:#fca5a5;background:rgba(0,0,0,0.25);border-radius:8px;min-width:180px;";
-      errBox.textContent = `🔒 Media failed to load (${err.message})`;
-      el.replaceWith(errBox);
+      if (loader) {
+        loader.style.color = "#fca5a5";
+        loader.textContent = `🔒 Failed to load (${err.message})`;
+      }
     }
   }
 }
