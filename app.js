@@ -11967,19 +11967,19 @@ window.declineIncomingCall = async (callId) => {
 
 
 
-window.endCall = async (reason = "ended") => {
+window.endCall = (reason = "ended") => {
   const id = currentCallId;
-  try {
-    if (id) {
-      await updateDoc(doc(db, "calls", id), {
-        status: "ended",
-        endedAt: serverTimestamp(),
-        endedReason: reason,
-        endedBy: currentUser.uid
-      }).catch(() => {});
-    }
-  } catch (_) {}
+  // Tear down UI & camera immediately so the screen never freezes
   cleanupCall();
+
+  if (id && currentUser) {
+    updateDoc(doc(db, "calls", id), {
+      status: "ended",
+      endedAt: serverTimestamp(),
+      endedReason: reason,
+      endedBy: currentUser.uid
+    }).catch(() => {});
+  }
 };
 
 function cleanupCall(options = {}) {
@@ -12040,6 +12040,7 @@ function cleanupCall(options = {}) {
 
   document.getElementById("call-overlay")?.remove();
   document.getElementById("incoming-call-overlay")?.remove();
+  document.getElementById("mofie-call-mini-pill")?.remove();
 
   if (shouldLog && !hasLoggedCurrentCall &&
       callIdToLog && callDataToLog && roleToLog) {
