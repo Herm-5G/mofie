@@ -2,6 +2,18 @@
   "name": "mofie",
   "version": "1.0.0",
   "description": "Mofie App",
+  "main": "electron-main.js",
+  "scripts": {
+    "build:win": "electron-builder --win portable",
+    "build:mac": "electron-builder --mac dmg"
+  },
+  "build": {
+    "appId": "com.mofie.desktop",
+    "productName": "Mofie",
+    "files": ["electron-main.js", "package.json"],
+    "win": { "target": "portable" },
+    "mac": { "target": "dmg" }
+  },
   "dependencies": {
     "@capacitor/android": "5.7.0",
     "@capacitor/app": "5.0.6",
@@ -14,6 +26,8 @@
   },
   "devDependencies": {
     "@capacitor/cli": "5.7.0",
-    "@capacitor/assets": "3.0.5"
+    "@capacitor/assets": "3.0.5",
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3"
   }
 }
