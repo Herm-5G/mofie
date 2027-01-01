@@ -2947,17 +2947,18 @@ function startExpirySweep() {
 }
 
 
+function subscribeToUsers() {
+  if (unsubUsers) { unsubUsers(); unsubUsers = null; }
+}
+
 function subscribeToStatuses() {
-  if (unsubStatuses) unsubStatuses();
-  unsubStatuses = onSnapshot(collection(db, "statuses"), snap => {
-    const now = Date.now();
+  if (unsubStatuses) { unsubStatuses(); unsubStatuses = null; }
+  if (document.visibilityState === "hidden") return;
+
+  const q = query(collection(db, "statuses"), where("expireAt", ">", Timestamp.now()));
+  unsubStatuses = onSnapshot(q, snap => {
     activeStatusUsers.clear();
-    snap.forEach(d => {
-      const s = d.data();
-      const ex = toMillis(s.expireAt);
-      if (ex && ex < now) { deleteDoc(d.ref).catch(() => {}); return; }
-      activeStatusUsers.add(s.userId);
-    });
+    snap.forEach(d => activeStatusUsers.add(d.data().userId));
     document.querySelectorAll("#chats-list .chat-item[data-uid]").forEach(el => {
       const wrap = el.querySelector(".avatar-wrap");
       const uid = el.dataset.uid;
@@ -2965,6 +2966,16 @@ function subscribeToStatuses() {
     });
   }, e => console.warn("statuses sub:", e.message));
 }
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") {
+    if (unsubStatuses) { unsubStatuses(); unsubStatuses = null; }
+    if (unsubBroadcast) { unsubBroadcast(); unsubBroadcast = null; }
+  } else if (currentUser) {
+    subscribeToStatuses();
+    listenForBroadcasts();
+  }
+});
 
 // ══════════════════════════════════════════════════════════════════════════
 //  THEME
