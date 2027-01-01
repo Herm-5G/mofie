@@ -901,12 +901,12 @@ z-index: 120 !important;
 }
 }
 /* ═══════════════════════════════════════════════════════════════════════
-   PREMIUM CALL SCREEN V2 (GLASS DOCK, PULSE RINGS & MINI PILL)
+   PREMIUM CALL SCREEN V2 (MINIMIZABLE, ZERO LAG, CLEAN OVERLAY)
    ═══════════════════════════════════════════════════════════════════════ */
 .call-overlay.mofie-call-v2 {
   position: fixed !important;
   inset: 0 !important;
-  background: radial-gradient(circle at 50% 32%, #132a27 0%, #0b141a 68%, #060b0e 100%) !important;
+  background: radial-gradient(circle at 50% 35%, #132a27 0%, #0b141a 68%, #060b0e 100%) !important;
   display: flex !important;
   flex-direction: column !important;
   justify-content: space-between !important;
@@ -917,12 +917,17 @@ z-index: 120 !important;
   color: #ffffff !important;
 }
 
+/* Allows minimize (-) button to hide call screen so user can text in chat */
+.call-overlay.mofie-call-v2.minimized {
+  display: none !important;
+}
+
 .mc-ambient-bg {
   position: absolute;
   inset: -40px;
   background-size: cover;
   background-position: center;
-  filter: blur(55px) brightness(0.32) saturate(1.4);
+  filter: blur(45px) brightness(0.32) saturate(1.3);
   z-index: 0;
   pointer-events: none;
 }
@@ -930,7 +935,7 @@ z-index: 120 !important;
 /* Top Bar */
 .mc-top-bar {
   position: relative;
-  z-index: 10;
+  z-index: 20;
   width: 100%;
   max-width: 720px;
   display: flex;
@@ -943,9 +948,8 @@ z-index: 120 !important;
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -960,7 +964,6 @@ z-index: 120 !important;
   padding: 6px 14px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.1);
   font-size: 11.5px;
   font-weight: 600;
@@ -978,25 +981,46 @@ z-index: 120 !important;
 }
 
 /* Center Stage & Pulse Rings */
-.mc-voice-center,
-.remote-video-placeholder {
-  position: relative;
-  z-index: 5;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  margin: auto 0;
+.call-overlay.mofie-call-v2 .mc-voice-center,
+.call-overlay.mofie-call-v2 .remote-video-placeholder {
+  position: relative !important;
+  inset: auto !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+  z-index: 5 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  margin: auto 0 !important;
+}
+
+.call-overlay.mofie-call-v2 .call-info-overlay {
+  display: none !important;
+}
+
+.call-overlay.mofie-call-v2:has(#remote-video.active) .call-info-overlay {
+  display: flex !important;
+  flex-direction: column !important;
+  position: absolute !important;
+  top: calc(68px + env(safe-area-inset-top, 0px)) !important;
+  left: 20px !important;
+  z-index: 15 !important;
+  background: rgba(11, 20, 26, 0.6) !important;
+  padding: 6px 12px !important;
+  border-radius: 12px !important;
 }
 
 .mc-avatar-stage {
   position: relative;
-  width: 128px;
-  height: 128px;
+  width: 124px;
+  height: 124px;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 22px;
+  margin-bottom: 18px;
 }
 
 .mc-pulse-ring {
@@ -1013,18 +1037,18 @@ z-index: 120 !important;
 
 @keyframes mcPulse {
   0%   { transform: scale(0.95); opacity: 0.85; }
-  100% { transform: scale(1.65); opacity: 0; }
+  100% { transform: scale(1.6); opacity: 0; }
 }
 
 .call-overlay.mofie-call-v2 .call-avatar {
-  position: relative;
-  z-index: 2;
-  width: 112px !important;
-  height: 112px !important;
+  position: relative !important;
+  z-index: 2 !important;
+  width: 108px !important;
+  height: 108px !important;
   border-radius: 50% !important;
   background: linear-gradient(135deg, #00A884, #059669) !important;
-  box-shadow: 0 12px 36px rgba(0, 168, 132, 0.4), inset 0 0 0 3px rgba(255, 255, 255, 0.2) !important;
-  font-size: 44px !important;
+  box-shadow: 0 12px 32px rgba(0, 168, 132, 0.35), inset 0 0 0 3px rgba(255, 255, 255, 0.2) !important;
+  font-size: 42px !important;
   font-weight: 800 !important;
   display: flex !important;
   align-items: center !important;
@@ -1032,18 +1056,23 @@ z-index: 120 !important;
   overflow: hidden !important;
 }
 
+.call-overlay.mofie-call-v2 .call-avatar img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+}
+
 .call-overlay.mofie-call-v2 .call-name {
-  font-size: 26px !important;
+  font-size: 24px !important;
   font-weight: 800 !important;
   letter-spacing: -0.4px !important;
-  margin-bottom: 6px !important;
+  margin-bottom: 4px !important;
 }
 
 .call-overlay.mofie-call-v2 .call-status {
-  font-size: 14px !important;
+  font-size: 13.5px !important;
   font-weight: 600 !important;
   color: #34d399 !important;
-  letter-spacing: 0.3px !important;
 }
 
 /* Sound Wave Bars */
@@ -1052,8 +1081,8 @@ z-index: 120 !important;
   align-items: center;
   justify-content: center;
   gap: 4px;
-  height: 22px;
-  margin-top: 16px;
+  height: 20px;
+  margin-top: 14px;
 }
 
 .mc-wave-bars span {
@@ -1074,7 +1103,7 @@ z-index: 120 !important;
   100% { transform: scaleY(1.15); opacity: 1; }
 }
 
-/* Bottom Glassmorphism Control Dock */
+/* Compact Floating Control Dock */
 .mc-dock-wrap {
   position: relative;
   z-index: 20;
@@ -1083,52 +1112,54 @@ z-index: 120 !important;
   justify-content: center;
 }
 
-.call-actions.mc-glass-dock {
-  display: flex !important;
+.call-overlay.mofie-call-v2 .call-actions.mc-glass-dock {
+  position: relative !important;
+  inset: auto !important;
+  width: auto !important;
+  max-width: calc(100vw - 32px) !important;
+  display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 20px !important;
-  padding: 14px 24px !important;
+  gap: 18px !important;
+  padding: 12px 24px !important;
   border-radius: 32px !important;
-  background: rgba(24, 34, 41, 0.72) !important;
-  backdrop-filter: blur(22px) !important;
-  -webkit-backdrop-filter: blur(22px) !important;
+  background: rgba(24, 34, 41, 0.9) !important;
   border: 1px solid rgba(255, 255, 255, 0.12) !important;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5) !important;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55) !important;
 }
 
-.call-actions.mc-glass-dock.incoming-dock {
-  gap: 48px !important;
-  padding: 16px 36px !important;
+.call-overlay.mofie-call-v2 .call-actions.mc-glass-dock.incoming-dock {
+  gap: 44px !important;
+  padding: 14px 34px !important;
 }
 
 .mc-btn-unit {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
 }
 
 .mc-btn-unit span {
   font-size: 11px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.78);
+  color: rgba(255, 255, 255, 0.82);
 }
 
 .call-overlay.mofie-call-v2 .call-btn {
-  width: 54px !important;
-  height: 54px !important;
+  width: 50px !important;
+  height: 50px !important;
   border-radius: 50% !important;
   background: rgba(255, 255, 255, 0.12) !important;
   color: #ffffff !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  transition: transform 0.15s ease, background 0.2s ease !important;
+  transition: transform 0.15s ease, background 0.15s ease !important;
 }
 
 .call-overlay.mofie-call-v2 .call-btn:hover {
-  background: rgba(255, 255, 255, 0.2) !important;
+  background: rgba(255, 255, 255, 0.22) !important;
   transform: translateY(-2px);
 }
 
@@ -1142,13 +1173,13 @@ z-index: 120 !important;
 .call-overlay.mofie-call-v2 .call-btn.decline {
   background: #ef4444 !important;
   color: #ffffff !important;
-  box-shadow: 0 8px 22px rgba(239, 68, 68, 0.45) !important;
+  box-shadow: 0 6px 20px rgba(239, 68, 68, 0.45) !important;
 }
 
 .call-overlay.mofie-call-v2 .call-btn.accept {
   background: #10b981 !important;
   color: #ffffff !important;
-  box-shadow: 0 8px 22px rgba(16, 185, 129, 0.45) !important;
+  box-shadow: 0 6px 20px rgba(16, 185, 129, 0.45) !important;
 }
 
 .mc-accept-bounce {
@@ -1161,16 +1192,18 @@ z-index: 120 !important;
 }
 
 /* Video Mode Local PiP Card */
-.call-overlay.video-mode .call-local-wrap {
+.call-overlay.mofie-call-v2.video-mode .call-local-wrap {
   position: absolute !important;
   right: 20px !important;
-  bottom: 126px !important;
-  width: 118px !important;
-  height: 164px !important;
-  border-radius: 18px !important;
+  top: calc(68px + env(safe-area-inset-top, 0px)) !important;
+  bottom: auto !important;
+  width: 112px !important;
+  height: 156px !important;
+  border-radius: 16px !important;
   overflow: hidden !important;
-  border: 2px solid rgba(255, 255, 255, 0.25) !important;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6) !important;
+  background: #111b21 !important;
+  border: 2px solid rgba(255, 255, 255, 0.22) !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55) !important;
   z-index: 15 !important;
 }
 
@@ -1201,3 +1234,4 @@ z-index: 120 !important;
   background: #ffffff;
   animation: mcPulse 1.4s infinite;
 }
+
