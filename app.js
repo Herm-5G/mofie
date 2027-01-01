@@ -5825,14 +5825,14 @@ function buildMessageRowHTML(m, docId, convData, otherId, isGroup) {
       </div>`;
       break;
     }
-    case "audio":
+        case "audio":
       contentHTML = `<div class="wa-voice-bubble" data-audio-e2ee data-url="${escapeHtml(m.mediaUrl || '')}" data-key-b64="${escapeHtml(m.fileKeyB64 || '')}" data-iv="${escapeHtml(m.fileIv || '')}" data-mime="${escapeHtml(m.mimeType || 'audio/webm')}">
           <button class="wv-play-btn" onclick="event.stopPropagation(); window.toggleAudio(this)">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
           </button>
-          <div class="wv-track-wrap">
+          <div class="wv-track-wrap" onclick="event.stopPropagation(); window.seekAudio(event, this)">
             <div class="wv-waveform">
-              <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
               <div class="wv-progress" style="width: 0%;"></div>
             </div>
             <span class="wv-time">0:00</span>
@@ -5840,6 +5840,7 @@ function buildMessageRowHTML(m, docId, convData, otherId, isGroup) {
           <button class="wv-speed" onclick="event.stopPropagation(); window.toggleAudioSpeed(this)">1x</button>
         </div>`;
       break;
+
     case "document":
       contentHTML = `<a class="doc-msg" data-e2ee-media data-url="${escapeHtml(m.mediaUrl || '')}" data-key-b64="${escapeHtml(m.fileKeyB64 || '')}" data-iv="${escapeHtml(m.fileIv || '')}" data-mime="${escapeHtml(m.mimeType || 'application/octet-stream')}" href="#" style="text-decoration:none;color:inherit;display:flex;align-items:center;gap:8px;" onclick="event.preventDefault();">📄 ${escapeHtml(m.fileName || "Document")}</a>`;
       break;
