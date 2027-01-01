@@ -1401,6 +1401,113 @@ nativeLayoutFix.textContent = `
   }
 }
 
+/* ═══════════════════════════════════════════════════════════════════════
+   FINAL ALIGNED FAB COLUMN & COMPACT BUTTONS
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* 1. Align AI Button & New Chat Button in a straight vertical stack */
+@media (min-width: 768px) {
+  #new-chat-fab,
+  .app-container.chat-open #new-chat-fab {
+    position: absolute !important;
+    left: 320px !important;
+    right: auto !important;
+    bottom: 84px !important;
+    width: 42px !important;
+    height: 42px !important;
+    border-radius: 13px !important;
+    padding: 0 !important;
+    font-size: 0 !important;
+    z-index: 95 !important;
+  }
+
+  #new-chat-fab svg {
+    width: 19px !important;
+    height: 19px !important;
+  }
+
+  #ai-assistant-btn,
+  .ai-fab-container,
+  .app-container.chat-open #ai-assistant-btn,
+  .app-container.chat-open .ai-fab-container {
+    position: absolute !important;
+    left: 322px !important; /* Centered directly over the 42px New Chat button */
+    right: auto !important;
+    bottom: 138px !important;
+    width: 38px !important;
+    height: 38px !important;
+    z-index: 95 !important;
+  }
+}
+
+@media (max-width: 767px) {
+  #new-chat-fab {
+    position: fixed !important;
+    right: 18px !important;
+    left: auto !important;
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 13px !important;
+    padding: 0 !important;
+    font-size: 0 !important;
+    z-index: 95 !important;
+  }
+
+  #ai-assistant-btn,
+  .ai-fab-container {
+    position: fixed !important;
+    right: 20px !important; /* Centered directly over the 44px New Chat button */
+    left: auto !important;
+    bottom: calc(140px + env(safe-area-inset-bottom, 0px)) !important;
+    width: 40px !important;
+    height: 40px !important;
+    z-index: 95 !important;
+  }
+}
+
+/* 2. Hide AI button when switching to Calls or Profile tabs */
+.app-container:has(#view-calls.active) #ai-assistant-btn,
+.app-container:has(#view-profile.active) #ai-assistant-btn {
+  display: none !important;
+}
+
+/* 3. Sleek, smaller action & composer buttons */
+.chat-header .header-actions .icon,
+#chat-window .chat-header .header-actions .icon,
+#chat-window .chat-header #back-btn {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+}
+
+.chat-header .header-actions .icon svg,
+#chat-window .chat-header .header-actions .icon svg {
+  width: 18px !important;
+  height: 18px !important;
+}
+
+.composer #emoji-btn,
+.composer #attach-btn {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+}
+
+.composer .input-wrap {
+  height: 36px !important;
+}
+
+.composer .send-btn {
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+}
+
+.composer .send-btn svg {
+  width: 17px !important;
+  height: 17px !important;
+}
 
 `;
 document.head.appendChild(nativeLayoutFix);
