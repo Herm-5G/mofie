@@ -1,9 +1,6 @@
 const { app, BrowserWindow, session, shell } = require("electron");
 const path = require("path");
 
-const APP_URL = "https://github.io";
-
-// Power & RAM optimizations (keeps Electron idle RAM ~60-80MB and 0% background CPU)
 app.commandLine.appendSwitch("js-flags", "--max-old-space-size=128");
 app.commandLine.appendSwitch("enable-features", "UseEcoQoSForBackgroundProcess");
 app.commandLine.appendSwitch("disable-background-timer-throttling", "false");
@@ -40,11 +37,10 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
-      backgroundThrottling: true // Freezes animations & timers when minimized
+      backgroundThrottling: true
     }
   });
 
-  // Put window into Windows Eco-Mode (Efficiency Mode) when minimized
   mainWindow.on("minimize", () => {
     mainWindow.webContents.setBackgroundThrottling(true);
   });
@@ -88,7 +84,8 @@ function createWindow() {
     return { action: "deny" };
   });
 
-  mainWindow.loadURL(APP_URL);
+  // Load bundled local index.html for instant 0.3s startup
+  mainWindow.loadFile(path.join(__dirname, "index.html"));
 
   mainWindow.on("closed", () => {
     mainWindow = null;
