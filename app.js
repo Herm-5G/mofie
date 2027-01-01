@@ -10664,10 +10664,6 @@ async function registerPushNotifications() {
       if (QuickReply) {
         await QuickReply.requestNotificationPermission().catch(() => {});
       }
-if (!localStorage.getItem("mofie_battery_prompted")) {
-  localStorage.setItem("mofie_battery_prompted", "1");
-  await QuickReply.requestBatteryOptimizationExemption().catch(() => {});
-}
 
       if (PushNotifications) {
         let perm = await PushNotifications.checkPermissions();
