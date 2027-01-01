@@ -38,19 +38,78 @@ const firebaseConfig = {
 let chatHeartbeatInterval = null;
 let currentAudioPlayer = null;
 
+let currentAudioMeta = { chatId: null, sender: "Voice Note" };
+
+function updateGlobalAudioBar(isPlaying) {
+  let bar = document.getElementById("global-audio-bar");
+  if (!currentAudioPlayer || currentAudioPlayer.ended) {
+    bar?.remove();
+    return;
+  }
+
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "global-audio-bar";
+    bar.innerHTML = `
+      <div class="gab-wave"><span></span><span></span><span></span></div>
+      <div class="gab-info" id="gab-jump">
+        <div class="gab-title">${escapeHtml(currentAudioMeta.sender)}</div>
+        <div class="gab-sub" id="gab-time">Playing audio…</div>
+      </div>
+      <button class="gab-btn" id="gab-toggle" aria-label="Play/Pause">⏸</button>
+      <button class="gab-btn" id="gab-close" aria-label="Stop">✕</button>
+    `;
+    (document.querySelector(".app-container") || document.body).appendChild(bar);
+
+    bar.querySelector("#gab-jump").onclick = () => {
+      if (currentAudioMeta.chatId && currentAudioMeta.chatId !== currentChatId) {
+        window.openChatById?.(currentAudioMeta.chatId);
+      }
+    };
+    bar.querySelector("#gab-toggle").onclick = (e) => {
+      e.stopPropagation();
+      if (!currentAudioPlayer) return;
+      if (currentAudioPlayer.paused) {
+        currentAudioPlayer.play();
+        e.currentTarget.textContent = "⏸";
+        bar.classList.add("playing");
+      } else {
+        currentAudioPlayer.pause();
+        e.currentTarget.textContent = "▶";
+        bar.classList.remove("playing");
+      }
+    };
+    bar.querySelector("#gab-close").onclick = (e) => {
+      e.stopPropagation();
+      if (currentAudioPlayer) {
+        currentAudioPlayer.pause();
+        currentAudioPlayer = null;
+      }
+      document.querySelectorAll(".wv-play-btn").forEach(b => {
+        b.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>`;
+      });
+      document.querySelectorAll(".wa-voice-bubble").forEach(b => b.classList.remove("playing"));
+      bar.remove();
+    };
+  }
+
+  bar.classList.toggle("playing", isPlaying);
+  const toggleBtn = bar.querySelector("#gab-toggle");
+  if (toggleBtn) toggleBtn.textContent = isPlaying ? "⏸" : "▶";
+}
+
 window.toggleAudio = (btn) => {
   const playerDiv = btn.closest(".wa-voice-bubble");
   if (!playerDiv) return;
-  
+
   const url = playerDiv.dataset.decryptedUrl;
-  if (!url) return showToast("Audio is still decrypting or failed");
-  
+  if (!url) return showToast("Audio is still decrypting…");
+
   const progress = playerDiv.querySelector(".wv-progress");
   const timeText = playerDiv.querySelector(".wv-time");
-  const playIcon = `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>`;
-  const pauseIcon = `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>`;
+  const playIcon = `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>`;
+  const pauseIcon = `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>`;
 
-  // Reset all other playing bubbles
   if (currentAudioPlayer && currentAudioPlayer.src !== url) {
     currentAudioPlayer.pause();
     document.querySelectorAll(".wv-play-btn").forEach(b => b.innerHTML = playIcon);
@@ -60,30 +119,45 @@ window.toggleAudio = (btn) => {
 
   if (!currentAudioPlayer || currentAudioPlayer.src !== url) {
     currentAudioPlayer = new Audio(url);
+    const row = playerDiv.closest(".msg-row");
+    const isMe = row?.classList.contains("me");
+    currentAudioMeta = {
+      chatId: currentChatId,
+      sender: isMe ? "Your Audio" : (currentChatMeta?.name || "Voice Note")
+    };
+
     currentAudioPlayer.ontimeupdate = () => {
-      if (!currentAudioPlayer.duration) return;
+      if (!currentAudioPlayer || !currentAudioPlayer.duration) return;
       const pct = (currentAudioPlayer.currentTime / currentAudioPlayer.duration) * 100;
-      progress.style.width = pct + "%";
+      if (progress) progress.style.width = pct + "%";
       const mins = Math.floor(currentAudioPlayer.currentTime / 60);
       const secs = Math.floor(currentAudioPlayer.currentTime % 60);
-      timeText.textContent = `${mins}:${secs.toString().padStart(2, '0')}`;
+      const formatted = `${mins}:${secs.toString().padStart(2, "0")}`;
+      if (timeText) timeText.textContent = formatted;
+      const gabTime = document.getElementById("gab-time");
+      if (gabTime) gabTime.textContent = `${formatted} · Tap to return to chat`;
     };
+
     currentAudioPlayer.onended = () => {
       btn.innerHTML = playIcon;
-      progress.style.width = "0%";
-      timeText.textContent = "0:00";
-      playerDiv.classList.remove("playing"); // Stop animation
+      if (progress) progress.style.width = "0%";
+      if (timeText) timeText.textContent = "0:00";
+      playerDiv.classList.remove("playing");
+      updateGlobalAudioBar(false);
+      document.getElementById("global-audio-bar")?.remove();
     };
   }
 
   if (currentAudioPlayer.paused) {
     currentAudioPlayer.play();
     btn.innerHTML = pauseIcon;
-    playerDiv.classList.add("playing"); // ✅ Start animation
+    playerDiv.classList.add("playing");
+    updateGlobalAudioBar(true);
   } else {
     currentAudioPlayer.pause();
     btn.innerHTML = playIcon;
     playerDiv.classList.remove("playing");
+    updateGlobalAudioBar(false);
   }
 };
 
