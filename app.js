@@ -4868,7 +4868,6 @@ async function renderChatList() {
       return;
     }
 
-    // 1. Sort chats (Pinned first, then by time)
     const sorted = snap.docs.slice().sort((a, b) => {
       const da = a.data(), db_ = b.data();
       const pa = (da.pinnedBy || []).includes(currentUser.uid) ? 1 : 0;
@@ -4880,20 +4879,16 @@ async function renderChatList() {
     const unique = new Map();
     let archivedCount = 0;
 
-    // 2. Filter duplicates, cleared chats, and archived chats
     for (const d of sorted) {
       const data = d.data();
       if (data.clearedBy && data.clearedBy.includes(currentUser.uid)) continue;
 
       const isArchived = data.archivedBy && data.archivedBy.includes(currentUser.uid);
-
       if (!showArchivedChats && isArchived) {
         archivedCount++;
         continue;
       }
-      if (showArchivedChats && !isArchived) {
-        continue;
-      }
+      if (showArchivedChats && !isArchived) continue;
 
       const participants = data.participants || [];
       const key = data.isGroup ? d.id : participants.find(id => id !== currentUser.uid);
@@ -4901,7 +4896,6 @@ async function renderChatList() {
       if (!unique.has(key)) unique.set(key, { id: d.id, data, isGroup: data.isGroup });
     }
 
-    // 3. Apply Tab Filters (Groups, Unread)
     const visible = [];
     for (const v of unique.values()) {
       if (currentTab === "groups" && !v.isGroup) continue;
@@ -4909,7 +4903,6 @@ async function renderChatList() {
       visible.push(v);
     }
 
-    // 4. Handle Empty States
     if (!visible.length) {
       if (!showArchivedChats && archivedCount > 0) {
         // Render banner below
@@ -4941,7 +4934,6 @@ async function renderChatList() {
 
     let html = "";
 
-    // 5. Render Archived Banner
     if (!showArchivedChats && archivedCount > 0) {
       html += `<li class="chat-item" onclick="window.toggleArchivedView(true)" style="background:var(--bg-panel);">
         <div class="avatar-wrap" style="background:transparent; display:flex; align-items:center; padding-left:4px">
@@ -4962,8 +4954,8 @@ async function renderChatList() {
       </li>`;
     }
 
-    // 6. Render Individual Chats
-    for (const v of visible) {
+    // Fetch all user profiles in parallel (1 batch instead of sequential waits)
+    const resolvedRows = await Promise.all(visible.map(async (v) => {
       let displayName, photoURL, otherUid = "", online = false, otherUser = null;
       if (v.isGroup) {
         displayName = v.data.groupName || "Group";
@@ -4971,7 +4963,7 @@ async function renderChatList() {
       } else {
         const participants = v.data.participants || [];
         otherUid = participants.find(id => id !== currentUser.uid);
-        if (!otherUid) continue; // Skip bad data instead of crashing
+        if (!otherUid) return "";
 
         const u = (await getUserCached(otherUid)) || {};
         otherUser = u;
@@ -5002,7 +4994,7 @@ async function renderChatList() {
                 currentUser.privacy?.hideLastSeen
               ));
 
-      html += `<li class="chat-item ${isPinned ? "pinned" : ""}"
+      return `<li class="chat-item ${isPinned ? "pinned" : ""}"
                 data-uid="${escapeHtml(otherUid)}"
                 data-chatid="${v.id}"
                 data-name="${escapeHtml(displayName)}"
@@ -5023,11 +5015,11 @@ async function renderChatList() {
           </div>
         </div>
       </li>`;
-    }
-    
+    }));
+
+    html += resolvedRows.join("");
     list.innerHTML = html;
-    
-    // 7. Attach Click Events
+
     list.querySelectorAll(".chat-item[data-chatid]").forEach(el => {
       el.onclick = () => openChat(
         el.dataset.chatid, el.dataset.uid, el.dataset.name,
@@ -5036,7 +5028,6 @@ async function renderChatList() {
 
   } catch (error) {
     console.error("[renderChatList] Crashed:", error);
-    // This clears the skeletons if an error happens!
     list.innerHTML = `
       <div class="empty-state">
         <div class="empty-state-icon">⚠️</div>
