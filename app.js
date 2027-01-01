@@ -11496,40 +11496,31 @@ function startQualityMonitor(pc) {
   let lowStreak = 0;
 
   qualityInterval = setInterval(async () => {
-    if (!pc || pc.connectionState !== "connected") return;
+    if (!pc || pc.connectionState !== "connected" || document.hidden) return;
     try {
       const stats = await pc.getStats();
-      let rtt = 0, jitter = 0;
+      let rtt = 0;
 
       stats.forEach(r => {
         if (r.type === "candidate-pair" && r.state === "succeeded" && r.currentRoundTripTime) {
           rtt = r.currentRoundTripTime * 1000;
         }
-        if (r.type === "inbound-rtp" && r.kind === "audio") {
-          jitter = Math.max(jitter, (r.jitter || 0) * 1000);
-        }
       });
 
-      const poor = rtt > 350 || jitter > 60;
-
-      if (poor && currentVideoBitrate > 800_000) {
+      if (rtt > 400 && currentVideoBitrate > 800_000) {
         lowStreak++;
         if (lowStreak >= 2) {
           currentVideoBitrate = Math.max(800_000, Math.floor(currentVideoBitrate * 0.7));
           await applyNewVideoBitrate(pc, currentVideoBitrate);
-          console.log("[Call] Downshift video →", currentVideoBitrate);
           lowStreak = 0;
         }
-      } else if (!poor && currentVideoBitrate < VIDEO_MAX_BITRATE) {
-        currentVideoBitrate = Math.min(
-          VIDEO_MAX_BITRATE,
-          Math.floor(currentVideoBitrate * 1.15)
-        );
+      } else if (rtt > 0 && rtt < 250 && currentVideoBitrate < 1_800_000) {
+        currentVideoBitrate = Math.min(1_800_000, Math.floor(currentVideoBitrate * 1.15));
         await applyNewVideoBitrate(pc, currentVideoBitrate);
         lowStreak = 0;
       }
     } catch (_) {}
-  }, 3000);
+  }, 5000);
 }
 
 async function applyNewVideoBitrate(pc, bitrate) {
@@ -11586,27 +11577,21 @@ async function getLocalStream(includeVideo = false) {
     localStream = null;
   }
 
-  const isMobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
-
-  // ✅ FIXED: Removed strict channelCount/sampleRate to prevent Android hardware audio drop
   const audioConstraints = {
     echoCancellation: true,
     noiseSuppression: true,
     autoGainControl: true
   };
 
-  // ✅ NEW: Check Data Saver for camera resolution
-const isDataSaver = localStorage.getItem("mofie_data_saver") === "true";
+  const isDataSaver = localStorage.getItem("mofie_data_saver") === "true";
 
-const videoConstraints = includeVideo ? {
-  facingMode: currentFacingMode,
-  // If data saver is on, drop resolution to 480p
-  width:     { ideal: isDataSaver ? 640 : (isMobile ? 1280 : 1920) },
-  height:    { ideal: isDataSaver ? 480 : (isMobile ? 720  : 1080) },
-  frameRate: { ideal: isDataSaver ? 15 : 30, max: 30 },
-  resizeMode: "crop-and-scale",
-  aspectRatio: { ideal: 16 / 9 }
-} : false;
+  const videoConstraints = includeVideo ? {
+    facingMode: currentFacingMode,
+    width:     { ideal: isDataSaver ? 640 : 1280, max: 1280 },
+    height:    { ideal: isDataSaver ? 480 : 720,  max: 720 },
+    frameRate: { ideal: isDataSaver ? 15 : 24, max: 30 },
+    resizeMode: "crop-and-scale"
+  } : false;
 
   try {
     localStream = await navigator.mediaDevices.getUserMedia({
@@ -11622,7 +11607,6 @@ const videoConstraints = includeVideo ? {
     console.warn("[Call] Stream error:", err.name, err.message);
 
     if (includeVideo) {
-      // Fallback 1: lower resolution
       try {
         localStream = await navigator.mediaDevices.getUserMedia({
           audio: audioConstraints,
