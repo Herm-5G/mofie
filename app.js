@@ -5625,9 +5625,9 @@ function buildMessageRowHTML(m, docId, convData, otherId, isGroup) {
       const cap = m.text && m.text !== "📷 Photo"
         ? `<div style="margin-top:6px;font-size:14px;">${escapeHtml(m.text)}</div>`
         : "";
-      contentHTML = `<div class="e2ee-media-box" style="width:240px;max-width:100%;">
-        <div class="e2ee-loader" style="width:240px;max-width:100%;height:180px;border-radius:10px;background:rgba(0,0,0,0.22);display:flex;align-items:center;justify-content:center;font-size:12px;color:rgba(255,255,255,0.8);">Loading photo…</div>
-        <img data-e2ee-media data-url="${escapeHtml(m.mediaUrl || '')}" data-key-b64="${escapeHtml(m.fileKeyB64 || '')}" data-iv="${escapeHtml(m.fileIv || '')}" data-mime="${escapeHtml(m.mimeType || 'image/jpeg')}" alt="Photo" style="display:none;width:240px;max-width:100%;border-radius:10px;object-fit:cover;cursor:pointer;" onclick="event.stopPropagation();openMediaViewer('image','${docId}')">
+      contentHTML = `<div class="e2ee-media-box" style="width:240px;max-width:100%;min-height:140px;">
+        <div class="e2ee-loader" style="width:240px;max-width:100%;height:180px;border-radius:10px;background:rgba(0,0,0,0.22);display:flex;align-items:center;justify-content:center;font-size:12px;color:rgba(255,255,255,0.85);">Decrypting photo…</div>
+        <img data-e2ee-media data-url="${escapeHtml(m.mediaUrl || '')}" data-key-b64="${escapeHtml(m.fileKeyB64 || '')}" data-iv="${escapeHtml(m.fileIv || '')}" data-mime="${escapeHtml(m.mimeType || 'image/jpeg')}" alt="Photo" style="display:none;width:240px;max-width:100%;max-height:320px;border-radius:10px;object-fit:cover;cursor:pointer;" onclick="event.stopPropagation();openMediaViewer('image','${docId}')">
         ${cap}
       </div>`;
       break;
@@ -5636,8 +5636,8 @@ function buildMessageRowHTML(m, docId, convData, otherId, isGroup) {
       const cap = m.text && m.text !== "🎬 Video"
         ? `<div style="margin-top:6px;font-size:14px;">${escapeHtml(m.text)}</div>`
         : "";
-      contentHTML = `<div class="e2ee-media-box" style="width:260px;max-width:100%;">
-        <div class="e2ee-loader" style="width:260px;max-width:100%;height:180px;border-radius:10px;background:rgba(0,0,0,0.28);display:flex;align-items:center;justify-content:center;font-size:12px;color:rgba(255,255,255,0.8);">Loading video…</div>
+      contentHTML = `<div class="e2ee-media-box" style="width:260px;max-width:100%;min-height:140px;">
+        <div class="e2ee-loader" style="width:260px;max-width:100%;height:180px;border-radius:10px;background:rgba(0,0,0,0.28);display:flex;align-items:center;justify-content:center;font-size:12px;color:rgba(255,255,255,0.85);">Decrypting video…</div>
         <video data-e2ee-media controls playsinline preload="metadata" data-url="${escapeHtml(m.mediaUrl || '')}" data-key-b64="${escapeHtml(m.fileKeyB64 || '')}" data-iv="${escapeHtml(m.fileIv || '')}" data-mime="${escapeHtml(m.mimeType || 'video/mp4')}" style="display:none;width:260px;max-width:100%;border-radius:10px;max-height:320px;background:#000"></video>
         ${cap}
       </div>`;
@@ -5675,30 +5675,7 @@ function buildMessageRowHTML(m, docId, convData, otherId, isGroup) {
       contentHTML = `<img src="${escapeHtml(m.mediaUrl || '')}" class="sticker-img" alt="sticker">`;
       break;
     default: {
-      let textHtml = statusReplyHTML + escapeHtml(m.text || "");
-      const urlRegex = /(https?:\/\/[^\s]+)/g;
-      const urlMatch = m.text ? m.text.match(urlRegex) : null;
-      if (urlMatch) {
-        textHtml += `<div class="url-preview" data-url="${urlMatch[0]}" style="margin-top:8px;"></div>`;
-        setTimeout(async () => {
-          const previewEl = document.querySelector(`.url-preview[data-url="${urlMatch[0]}"]`);
-          if (!previewEl) return;
-          try {
-            const res = await fetch(`${AI_PROXY_URL}/preview?url=${encodeURIComponent(urlMatch[0])}`);
-            const data = await res.json();
-            if (data.title) {
-              previewEl.innerHTML = `
-                <div style="border-left:4px solid var(--user-accent-1); background:rgba(0,0,0,0.1); padding:8px; border-radius:8px;">
-                  ${data.image ? `<img src="${data.image}" style="width:100%; border-radius:4px; margin-bottom:4px; max-height:120px; object-fit:cover;">` : ''}
-                  <div style="font-weight:bold; font-size:13px;">${escapeHtml(data.title)}</div>
-                  <div style="font-size:11px; opacity:0.8;">${escapeHtml(data.description)}</div>
-                </div>
-              `;
-            }
-          } catch (_) {}
-        }, 100);
-      }
-      contentHTML = textHtml;
+      contentHTML = statusReplyHTML + escapeHtml(m.text || "");
     }
   }
 
@@ -5706,7 +5683,6 @@ function buildMessageRowHTML(m, docId, convData, otherId, isGroup) {
   const replyHTML = buildReplyQuoteHTML(m);
   const senderHTML = (!isMe && isGroup) ? `<div class="sender-name">${escapeHtml(m.senderName || "")}</div>` : "";
   const starHTML = (m.starredBy || []).includes(currentUser.uid) ? `<span class="msg-star-indicator">★</span>` : "";
-
   const autoBadge = m.isAutoReply
     ? `<div style="font-size:10px;font-weight:700;color:var(--user-accent-1);margin-bottom:4px;display:inline-flex;align-items:center;gap:4px">🤖 Auto-reply</div>`
     : "";
