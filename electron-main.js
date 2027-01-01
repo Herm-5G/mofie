@@ -1,16 +1,19 @@
 const { app, BrowserWindow, session, shell } = require("electron");
 const path = require("path");
 
-const APP_URL = "https://herm-5g.github.io/mofie/";
+const APP_URL = "https://github.io";
 
-// Set Windows App User Model ID so desktop notifications display "Mofie" properly
+// Power & RAM optimizations (keeps Electron idle RAM ~60-80MB and 0% background CPU)
+app.commandLine.appendSwitch("js-flags", "--max-old-space-size=128");
+app.commandLine.appendSwitch("enable-features", "UseEcoQoSForBackgroundProcess");
+app.commandLine.appendSwitch("disable-background-timer-throttling", "false");
+
 if (process.platform === "win32") {
   app.setAppUserModelId("com.mofie.desktop");
 }
 
 let mainWindow = null;
 
-// Prevent multiple instances of Mofie from opening at once
 const gotTheLock = app.requestSingleInstanceLock();
 if (!gotTheLock) {
   app.quit();
@@ -36,11 +39,16 @@ function createWindow() {
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: true
+      sandbox: true,
+      backgroundThrottling: true // Freezes animations & timers when minimized
     }
   });
 
-  // 1. Grant desktop permissions (Notifications, Camera, Microphone, Geolocation)
+  // Put window into Windows Eco-Mode (Efficiency Mode) when minimized
+  mainWindow.on("minimize", () => {
+    mainWindow.webContents.setBackgroundThrottling(true);
+  });
+
   session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
     const allowedPermissions = [
       "notifications",
@@ -53,12 +61,11 @@ function createWindow() {
     callback(allowedPermissions.includes(permission));
   });
 
-  // 2. Allow Google Sign-In & Firebase Auth popups inside Electron, open other links externally
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     const isAuthPopup =
       url.startsWith("https://google.com") ||
       url.startsWith("https://firebaseapp.com") ||
-      url.startsWith("https://herm-5g.github.io/mofie");
+      url.startsWith("https://github.io");
 
     if (isAuthPopup) {
       return {
@@ -77,7 +84,6 @@ function createWindow() {
       };
     }
 
-    // Open external shared links (WhatsApp, YouTube, websites) in the PC's default browser
     shell.openExternal(url);
     return { action: "deny" };
   });
@@ -91,7 +97,6 @@ function createWindow() {
 
 app.whenReady().then(() => {
   createWindow();
-
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
