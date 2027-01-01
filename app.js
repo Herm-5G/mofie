@@ -5510,8 +5510,8 @@ function buildMessageRowHTML(m, docId, convData, otherId, isGroup) {
   if (isMe) {
     const otherUser = otherId ? userCache.get(otherId)?.data : null;
     const activeInChatTime = convData.activeInChat?.[otherId] || 0;
-    const isOtherUserInChat = (Date.now() - activeInChatTime < 15000) && !isGroup;
-    
+    const isOtherUserInChat = (Date.now() - activeInChatTime < 30000) && !isGroup;
+
     const amIHiding = currentUser.privacy?.hideLastSeen;
     const theyAreHiding = otherUser?.privacy?.hideLastSeen;
     const isOnline = isUserOnline(otherUser?.lastSeen) && !amIHiding && !theyAreHiding;
@@ -5548,16 +5548,30 @@ function buildMessageRowHTML(m, docId, convData, otherId, isGroup) {
 
   let contentHTML;
   switch (m.type) {
-       case "ai_image":
+    case "ai_image":
       contentHTML = `<img loading="lazy" src="${escapeHtml(m.mediaUrl || '')}" alt="AI Image" style="display:block;width:240px;max-width:100%;border-radius:10px;object-fit:cover;cursor:pointer;" onclick="event.stopPropagation();openMediaViewer('image','${docId}')">`;
       break;
-    case "image":
-      contentHTML = `<img loading="lazy" data-e2ee-media data-url="${escapeHtml(m.mediaUrl || '')}" data-key-b64="${escapeHtml(m.fileKeyB64 || '')}" data-iv="${escapeHtml(m.fileIv || '')}" data-mime="${escapeHtml(m.mimeType || 'image/jpeg')}" alt="🔒 Decrypting..." style="display:block;width:240px;max-width:100%;min-height:140px;border-radius:10px;background:rgba(0,0,0,0.18);object-fit:cover;cursor:pointer;" onclick="event.stopPropagation();openMediaViewer('image','${docId}')">`;
+    case "image": {
+      const cap = m.text && m.text !== "📷 Photo"
+        ? `<div style="margin-top:6px;font-size:14px;">${escapeHtml(m.text)}</div>`
+        : "";
+      contentHTML = `<div style="width:240px;max-width:100%;">
+        <img loading="lazy" data-e2ee-media data-url="${escapeHtml(m.mediaUrl || '')}" data-key-b64="${escapeHtml(m.fileKeyB64 || '')}" data-iv="${escapeHtml(m.fileIv || '')}" data-mime="${escapeHtml(m.mimeType || 'image/jpeg')}" alt="🔒 Decrypting..." style="display:block;width:240px;max-width:100%;min-height:160px;border-radius:10px;background:rgba(0,0,0,0.22);object-fit:cover;cursor:pointer;" onclick="event.stopPropagation();openMediaViewer('image','${docId}')">
+        ${cap}
+      </div>`;
       break;
-    case "video":
-      contentHTML = `<video data-e2ee-media controls playsinline preload="metadata" data-url="${escapeHtml(m.mediaUrl || '')}" data-key-b64="${escapeHtml(m.fileKeyB64 || '')}" data-iv="${escapeHtml(m.fileIv || '')}" data-mime="${escapeHtml(m.mimeType || 'video/mp4')}" style="display:block;width:260px;max-width:100%;border-radius:10px;max-height:320px;background:rgba(0,0,0,0.25)"></video>`;
+    }
+    case "video": {
+      const cap = m.text && m.text !== "🎬 Video"
+        ? `<div style="margin-top:6px;font-size:14px;">${escapeHtml(m.text)}</div>`
+        : "";
+      contentHTML = `<div style="width:260px;max-width:100%;">
+        <video data-e2ee-media controls playsinline preload="metadata" data-url="${escapeHtml(m.mediaUrl || '')}" data-key-b64="${escapeHtml(m.fileKeyB64 || '')}" data-iv="${escapeHtml(m.fileIv || '')}" data-mime="${escapeHtml(m.mimeType || 'video/mp4')}" style="display:block;width:260px;max-width:100%;min-height:160px;border-radius:10px;max-height:320px;background:rgba(0,0,0,0.28)"></video>
+        ${cap}
+      </div>`;
       break;
-       case "audio":
+    }
+    case "audio":
       contentHTML = `<div class="wa-voice-bubble" data-audio-e2ee data-url="${escapeHtml(m.mediaUrl || '')}" data-key-b64="${escapeHtml(m.fileKeyB64 || '')}" data-iv="${escapeHtml(m.fileIv || '')}" data-mime="${escapeHtml(m.mimeType || 'audio/webm')}">
           <button class="wv-play-btn" onclick="event.stopPropagation(); window.toggleAudio(this)">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
@@ -5573,8 +5587,6 @@ function buildMessageRowHTML(m, docId, convData, otherId, isGroup) {
         </div>`;
       break;
     case "document":
-      // FIX: Removed event.stopPropagation() so global E2EE click handlers can download the file. 
-      // Changed mimeType to use the actual file type.
       contentHTML = `<a class="doc-msg" data-e2ee-media data-url="${escapeHtml(m.mediaUrl || '')}" data-key-b64="${escapeHtml(m.fileKeyB64 || '')}" data-iv="${escapeHtml(m.fileIv || '')}" data-mime="${escapeHtml(m.mimeType || 'application/octet-stream')}" href="#" style="text-decoration:none;color:inherit;display:flex;align-items:center;gap:8px;" onclick="event.preventDefault();">📄 ${escapeHtml(m.fileName || "Document")}</a>`;
       break;
     case "contact":
@@ -5590,9 +5602,8 @@ function buildMessageRowHTML(m, docId, convData, otherId, isGroup) {
     case "sticker":
       contentHTML = `<img src="${escapeHtml(m.mediaUrl || '')}" class="sticker-img" alt="sticker">`;
       break;
-    default:
+    default: {
       let textHtml = statusReplyHTML + escapeHtml(m.text || "");
-
       const urlRegex = /(https?:\/\/[^\s]+)/g;
       const urlMatch = m.text ? m.text.match(urlRegex) : null;
       if (urlMatch) {
@@ -5612,10 +5623,11 @@ function buildMessageRowHTML(m, docId, convData, otherId, isGroup) {
                 </div>
               `;
             }
-          } catch (e) {}
+          } catch (_) {}
         }, 100);
       }
       contentHTML = textHtml;
+    }
   }
 
   const bubbleClass = m.type === "sticker" ? "bubble sticker-bubble" : (m.type === "audio" ? "bubble audio-bubble" : "bubble");
