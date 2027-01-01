@@ -668,3 +668,189 @@ body:has(.contact-picker-overlay) .ai-fab-container {
     z-index: 90 !important;
   }
 }
+/* ═══════════════════════════════════════════════════════════════════════
+   SLEEK BUTTONS & CLEAN FAB ARRANGEMENT
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* 1. Compact, Nicer Header & Composer Buttons */
+.chat-header .header-actions .icon,
+#chat-window .chat-header .header-actions .icon,
+#chat-window .chat-header #back-btn {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  border-radius: 50% !important;
+}
+
+.chat-header .header-actions .icon svg,
+#chat-window .chat-header .header-actions .icon svg,
+#chat-window .chat-header #back-btn svg {
+  width: 19px !important;
+  height: 19px !important;
+}
+
+.composer #emoji-btn,
+.composer #attach-btn {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+}
+
+.composer #emoji-btn svg,
+.composer #attach-btn svg {
+  width: 20px !important;
+  height: 20px !important;
+}
+
+.composer .input-wrap {
+  height: 38px !important;
+  padding: 0 14px !important;
+}
+
+.composer .send-btn {
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+}
+
+.composer .send-btn svg {
+  width: 18px !important;
+  height: 18px !important;
+}
+
+/* 2. Sleek Media Viewer & Studio Buttons */
+.media-viewer {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 24px !important;
+  z-index: 100000 !important;
+}
+
+.media-viewer .mv-stage {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  max-width: 85vw !important;
+  max-height: 82vh !important;
+}
+
+.media-viewer img,
+.media-viewer video {
+  max-width: 85vw !important;
+  max-height: 80vh !important;
+  border-radius: 14px !important;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65) !important;
+}
+
+.media-viewer .mv-btn {
+  width: 34px !important;
+  height: 34px !important;
+  font-size: 15px !important;
+}
+
+.media-viewer .mv-btn svg {
+  width: 18px !important;
+  height: 18px !important;
+}
+
+.media-viewer .mv-nav {
+  width: 36px !important;
+  height: 36px !important;
+  font-size: 20px !important;
+}
+
+.ms-tool-btn {
+  width: 34px !important;
+  height: 34px !important;
+  font-size: 14px !important;
+}
+
+.ms-send-fab {
+  width: 44px !important;
+  height: 44px !important;
+}
+
+.ms-send-fab svg {
+  width: 20px !important;
+  height: 20px !important;
+}
+
+/* 3. Hide AI & New Chat FABs when any full-screen overlay/modal is open */
+body:has(.media-viewer) #ai-assistant-btn,
+body:has(.status-viewer-overlay) #ai-assistant-btn,
+body:has(.modal-overlay) #ai-assistant-btn,
+body:has(.contact-picker-overlay) #ai-assistant-btn,
+body:has(.media-studio-overlay) #ai-assistant-btn {
+  display: none !important;
+}
+
+/* 4. Well-Arranged AI & New Chat Floating Buttons */
+/* Mobile (< 768px): Bottom-right vertical column */
+@media (max-width: 767px) {
+  #new-chat-fab {
+    position: fixed !important;
+    right: 18px !important;
+    left: auto !important;
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 14px !important;
+    padding: 0 !important;
+    font-size: 0 !important;
+    box-shadow: 0 6px 18px rgba(0, 168, 132, 0.35) !important;
+    z-index: 90 !important;
+  }
+
+  #new-chat-fab svg {
+    width: 21px !important;
+    height: 21px !important;
+  }
+
+  #ai-assistant-btn,
+  .ai-fab-container {
+    position: fixed !important;
+    right: 20px !important;
+    left: auto !important;
+    bottom: calc(140px + env(safe-area-inset-bottom, 0px)) !important;
+    width: 40px !important;
+    height: 40px !important;
+    z-index: 90 !important;
+  }
+}
+
+/* Tablet & Desktop (>= 768px): Aligned cleanly in the bottom-right corner of the left sidebar */
+@media (min-width: 768px) {
+  #new-chat-fab,
+  .app-container.chat-open #new-chat-fab {
+    position: absolute !important;
+    left: 318px !important;
+    right: auto !important;
+    bottom: 82px !important;
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 14px !important;
+    padding: 0 !important;
+    font-size: 0 !important;
+    box-shadow: 0 6px 18px rgba(0, 168, 132, 0.35) !important;
+    z-index: 90 !important;
+  }
+
+  #new-chat-fab svg {
+    width: 21px !important;
+    height: 21px !important;
+  }
+
+  #ai-assistant-btn,
+  .ai-fab-container,
+  .app-container.chat-open #ai-assistant-btn,
+  .app-container.chat-open .ai-fab-container {
+    position: absolute !important;
+    left: 320px !important;
+    right: auto !important;
+    bottom: 138px !important;
+    width: 40px !important;
+    height: 40px !important;
+    z-index: 90 !important;
+  }
+}
