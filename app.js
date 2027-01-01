@@ -1241,137 +1241,165 @@ nativeLayoutFix.textContent = `
   .call-menu-item:last-child { border-bottom: none; }
   .call-menu-item:active { background: rgba(128,128,128,.14); }
   .call-menu-item svg { width: 22px; height: 22px; fill: var(--user-accent-1); flex-shrink: 0; }
-    /* ──────────────────────────────────────────────────────── */
-  /*  RESPONSIVE DESKTOP & TABLET SPLIT-VIEW (>= 768px)       */
-  /* ──────────────────────────────────────────────────────── */
-  @media (min-width: 768px) {
-    #app {
-      display: flex;
-      justify-content: center;
-      background: #060b0e;
-    }
+    /* ═══════════════════════════════════════════════════════════════════════
+   RESPONSIVE ORGANIZED LAYOUT (MOBILE, TABLET & DESKTOP)
+   ═══════════════════════════════════════════════════════════════════════ */
 
-    .app-container {
-      width: 100%;
-      max-width: 1360px;
-      height: 100%;
-      position: relative;
-      display: flex;
-      background: var(--bg-panel);
-      box-shadow: 0 0 40px rgba(0, 0, 0, 0.5);
-      overflow: hidden;
-    }
+/* Remove content-visibility collapse on media bubbles */
+.msg-row {
+  content-visibility: visible !important;
+  contain: none !important;
+}
 
-    /* Hide inactive views completely so they don't push #view-chats off-screen */
-    .app-view:not(.active) {
-      display: none !important;
-    }
-
-    /* When Calls or Profile is active, keep it in the left column */
-    .app-view.active {
-      position: relative !important;
-      display: flex !important;
-      flex-direction: column !important;
-      width: 380px !important;
-      min-width: 340px !important;
-      max-width: 420px !important;
-      height: calc(100% - 68px) !important;
-      bottom: auto !important;
-      border-right: 1px solid var(--border-light);
-      flex-shrink: 0;
-    }
-
-    /* When Chats is active, span full width so Sidebar + Chat Window sit side-by-side */
-    #view-chats.active {
-      flex-direction: row !important;
-      width: 100% !important;
-      max-width: none !important;
-      height: 100% !important;
-      border-right: none;
-    }
-
-    #view-chats .sidebar {
-      width: 380px !important;
-      min-width: 340px !important;
-      max-width: 420px !important;
-      height: calc(100% - 68px) !important;
-      border-right: 1px solid var(--border-light);
-      flex-shrink: 0;
-    }
-
-    /* Right column holds the active Chat Window */
-    #view-chats .chat-window {
-      position: relative !important;
-      inset: auto !important;
-      flex: 1 !important;
-      height: 100% !important;
-      display: flex !important;
-      flex-direction: column !important;
-      transform: none !important;
-      opacity: 1 !important;
-      pointer-events: auto !important;
-    }
-
-    /* Hide mobile back button on desktop split-screen */
-    #view-chats .chat-header #back-btn {
-      display: none !important;
-    }
-
-    /* Keep Bottom Nav anchored to the left column inside .app-container */
-    .bottom-nav {
-      position: absolute !important;
-      width: 380px !important;
-      min-width: 340px !important;
-      max-width: 420px !important;
-      left: 0 !important;
-      right: auto !important;
-      bottom: 0 !important;
-      height: 68px !important;
-      border-right: 1px solid var(--border-light);
-      z-index: 50;
-    }
-
-    /* Keep floating action buttons inside the left sidebar */
-    #new-chat-fab {
-      position: absolute !important;
-      left: 312px !important;
-      right: auto !important;
-      bottom: 88px !important;
-    }
-
-    #ai-assistant-btn {
-      left: max(314px, calc(50vw - 680px + 314px)) !important;
-      right: auto !important;
-      bottom: 152px !important;
-    }
-
-    /* Constrain message bubble width on wide monitors */
-    .bubble {
-      max-width: 62% !important;
-    }
-
-    /* Full-screen pages (Settings / Chat Info) open as centered cards */
-    .app-full-page,
-    .chat-info-page {
-      left: 50% !important;
-      top: 50% !important;
-      transform: translate(-50%, -45%) scale(0.96) !important;
-      opacity: 0 !important;
-      width: 480px !important;
-      max-width: 92vw !important;
-      height: 85vh !important;
-      border-radius: 24px !important;
-      border: 1px solid var(--border-light) !important;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55) !important;
-      padding-top: 0 !important;
-    }
-
-    .app-full-page.show,
-    .chat-info-page.show {
-      transform: translate(-50%, -50%) scale(1) !important;
-      opacity: 1 !important;
-    }
+/* ── MOBILE (< 768px) ────────────────────────────────────────────────── */
+@media (max-width: 767px) {
+  .app-container {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100dvh !important;
   }
+
+  #view-chats.active {
+    display: block !important;
+    width: 100% !important;
+    height: calc(100dvh - 72px) !important;
+  }
+
+  .app-container.chat-open #view-chats.active {
+    height: 100dvh !important;
+  }
+
+  .chat-window {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    z-index: 10000 !important;
+  }
+}
+
+/* ── TABLET & DESKTOP (>= 768px) ─────────────────────────────────────── */
+@media (min-width: 768px) {
+  body {
+    background: #060b0e !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  #app {
+    position: fixed !important;
+    inset: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: #060b0e !important;
+    padding: 16px !important;
+  }
+
+  .app-container {
+    width: 100% !important;
+    max-width: 1320px !important;
+    height: calc(100dvh - 32px) !important;
+    max-height: 920px !important;
+    border-radius: 20px !important;
+    border: 1px solid var(--border-light) !important;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55) !important;
+    position: relative !important;
+    display: flex !important;
+    overflow: hidden !important;
+    background: var(--bg-panel) !important;
+  }
+
+  /* Left Pane: Sidebar / Calls / Profile */
+  .app-view {
+    position: relative !important;
+    width: 380px !important;
+    min-width: 340px !important;
+    max-width: 400px !important;
+    height: calc(100% - 68px) !important;
+    border-right: 1px solid var(--border-light) !important;
+    flex-shrink: 0 !important;
+  }
+
+  #view-chats.active {
+    display: flex !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: 100% !important;
+    border-right: none !important;
+  }
+
+  #view-chats .sidebar,
+  .app-container.chat-open .sidebar {
+    position: relative !important;
+    transform: none !important;
+    width: 380px !important;
+    min-width: 340px !important;
+    max-width: 400px !important;
+    height: calc(100% - 68px) !important;
+    border-right: 1px solid var(--border-light) !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* Right Pane: Active Chat Window */
+  #view-chats .chat-window {
+    position: relative !important;
+    inset: auto !important;
+    flex: 1 !important;
+    width: auto !important;
+    height: 100% !important;
+    transform: none !important;
+    display: flex !important;
+    flex-direction: column !important;
+    z-index: 10 !important;
+  }
+
+  /* Keep Bottom Nav locked cleanly inside Left Pane */
+  .bottom-nav,
+  .app-container.chat-open .bottom-nav {
+    display: flex !important;
+    position: absolute !important;
+    left: 0 !important;
+    right: auto !important;
+    bottom: 0 !important;
+    width: 380px !important;
+    min-width: 340px !important;
+    max-width: 400px !important;
+    height: 68px !important;
+    border-right: 1px solid var(--border-light) !important;
+    z-index: 50 !important;
+  }
+
+  /* Keep FABs neatly inside Left Pane */
+  #new-chat-fab,
+  .app-container.chat-open #new-chat-fab {
+    display: flex !important;
+    position: absolute !important;
+    left: auto !important;
+    right: calc(100% - 360px) !important;
+    bottom: 84px !important;
+  }
+
+  .ai-fab-container,
+  .app-container.chat-open .ai-fab-container {
+    display: flex !important;
+    position: absolute !important;
+    left: auto !important;
+    right: calc(100% - 362px) !important;
+    bottom: 148px !important;
+  }
+
+  /* Hide mobile Back button on split-screen */
+  #view-chats .chat-header #back-btn {
+    display: none !important;
+  }
+
+  /* Proportional message bubbles on wide screens */
+  .bubble {
+    max-width: 65% !important;
+  }
+}
 
 
 `;
