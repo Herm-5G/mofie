@@ -1489,9 +1489,9 @@ window.addEventListener('resize', syncSafeAreaInsets);
 const MESSAGE_TTL_MS       = 24 * 60 * 60 * 1000;
 const STATUS_TTL_MS        = 5  * 60 * 60 * 1000;
 const MEDIA_LIMITS         = { image: 5e6, audio: 5e6, video: 3e6, document: 2e6 };
-const USER_CACHE_TTL       = 5 * 60 * 1000;
-const PRESENCE_INTERVAL_MS = 30000;
-const TYPING_TIMEOUT_MS    = 3000;
+const USER_CACHE_TTL       = 15 * 60 * 1000; // 15 mins cache (saves reads & radio)
+const PRESENCE_INTERVAL_MS = 120000;         // 2 mins instead of 30s
+const TYPING_TIMEOUT_MS    = 4000;
 const SWIPE_REPLY_PX       = 60;
 const LONG_PRESS_MS        = 480;
 
