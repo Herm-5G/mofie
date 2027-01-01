@@ -1262,9 +1262,16 @@ nativeLayoutFix.textContent = `
       overflow: hidden;
     }
 
-    /* Left column holds Chats / Calls / Profile + Bottom Nav */
-    .app-view {
+    /* Hide inactive views completely so they don't push #view-chats off-screen */
+    .app-view:not(.active) {
+      display: none !important;
+    }
+
+    /* When Calls or Profile is active, keep it in the left column */
+    .app-view.active {
       position: relative !important;
+      display: flex !important;
+      flex-direction: column !important;
       width: 380px !important;
       min-width: 340px !important;
       max-width: 420px !important;
@@ -1274,8 +1281,9 @@ nativeLayoutFix.textContent = `
       flex-shrink: 0;
     }
 
-    #view-chats {
-      display: flex !important;
+    /* When Chats is active, span full width so Sidebar + Chat Window sit side-by-side */
+    #view-chats.active {
+      flex-direction: row !important;
       width: 100% !important;
       max-width: none !important;
       height: 100% !important;
@@ -1309,26 +1317,30 @@ nativeLayoutFix.textContent = `
       display: none !important;
     }
 
-    /* Keep Bottom Nav neatly inside the left sidebar */
+    /* Keep Bottom Nav anchored to the left column inside .app-container */
     .bottom-nav {
+      position: absolute !important;
       width: 380px !important;
       min-width: 340px !important;
       max-width: 420px !important;
       left: 0 !important;
       right: auto !important;
+      bottom: 0 !important;
       height: 68px !important;
       border-right: 1px solid var(--border-light);
+      z-index: 50;
     }
 
     /* Keep floating action buttons inside the left sidebar */
     #new-chat-fab {
+      position: absolute !important;
       left: 312px !important;
       right: auto !important;
       bottom: 88px !important;
     }
 
     #ai-assistant-btn {
-      left: 314px !important;
+      left: max(314px, calc(50vw - 680px + 314px)) !important;
       right: auto !important;
       bottom: 152px !important;
     }
@@ -1360,6 +1372,7 @@ nativeLayoutFix.textContent = `
       opacity: 1 !important;
     }
   }
+
 
 `;
 document.head.appendChild(nativeLayoutFix);
