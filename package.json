@@ -10,9 +10,19 @@
   "build": {
     "appId": "com.mofie.desktop",
     "productName": "Mofie",
-    "files": ["electron-main.js", "package.json"],
-    "win": { "target": "portable" },
-    "mac": { "target": "dmg" }
+    "files": [
+      "electron-main.js",
+      "package.json",
+      "icon.png"
+    ],
+    "win": {
+      "target": "portable",
+      "icon": "icon.png"
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "icon.png"
+    }
   },
   "dependencies": {
     "@capacitor/android": "5.7.0",
