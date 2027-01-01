@@ -7610,29 +7610,25 @@ async function executeEncryptedMediaSend(file, kind, caption, isViewOnce, videoM
 
     showToast("Encrypting media...");
 
-    // 1. Encrypt raw binary bytes
     const fileBytes = new Uint8Array(await file.arrayBuffer());
-    const { iv: fileIv, ciphertext, key: fileKey } = await E2EE.encryptBytes(fileBytes);
-
-    // ✅ Normalize to Uint8Array (defensive — handles Uint8Array/ArrayBuffer/base64)
-    const ivBytes  = toUint8Array(fileIv);
-    const keyBytes = toUint8Array(fileKey);
+    const encResult = await E2EE.encryptBytes(fileBytes);
+    const cipherBytes = new Uint8Array(encResult.ciphertext);
+    const keyBytes = new Uint8Array(encResult.key);
+    const fileIv = encResult.iv;
 
     showToast("Uploading...");
 
-    // 2. Upload encrypted binary
-    const encFile = new File([ciphertext], `${Date.now()}.enc`, {
-      type: "application/octet-stream",
+    const encFile = new File([cipherBytes], `${Date.now()}.enc`, {
+      type: "application/octet-stream"
     });
     const formData = new FormData();
     formData.append("file", encFile);
     formData.append("upload_preset", "Ehdra_Preset");
     formData.append("raw", "true");
-    formData.append("resource_type", "raw"); // belt-and-braces for the proxy
 
     const uploadRes = await fetch(`${AI_PROXY_URL}/upload`, {
       method: "POST",
-      body: formData,
+      body: formData
     });
 
     if (!uploadRes.ok) {
@@ -7644,40 +7640,36 @@ async function executeEncryptedMediaSend(file, kind, caption, isViewOnce, videoM
     const mediaUrl = uploadData.secure_url || uploadData.url;
     if (!mediaUrl) throw new Error("Upload returned no URL");
 
-    // 3. Build metadata payload — ALL fields must be JSON-safe
+    let keyBinary = "";
+    for (let i = 0; i < keyBytes.length; i++) {
+      keyBinary += String.fromCharCode(keyBytes[i]);
+    }
+    const fileKeyB64 = btoa(keyBinary);
+
     const defaultLabel = {
       image: "📷 Photo",
       audio: "🎵 Audio",
       video: "🎬 Video",
-      document: "📄 Document",
+      document: "📄 Document"
     }[kind] || "📎 Attachment";
 
     const payload = {
       text: caption || defaultLabel,
       mediaUrl,
-
-      // ⚠️ THE FIX: Uint8Array is NOT JSON-safe — convert to plain array.
-      // Receiver should do: new Uint8Array(payload.fileIv)
-      fileIv: Array.from(ivBytes),
-
-      // base64 variants kept for forward-compat / easier debugging
-      fileIvB64:  bytesToBase64(ivBytes),
-      fileKeyB64: bytesToBase64(keyBytes),
-
-      mimeType: file.type || "application/octet-stream",
-      fileName: file.name || null,
-      fileSize: file.size,
-      isViewOnce: !!isViewOnce,
+      fileIv,
+      fileKeyB64,
+      mimeType: file.type || (kind === "video" ? "video/mp4" : "image/jpeg"),
+      fileName: kind === "document" ? file.name : null,
+      isViewOnce: !!isViewOnce
     };
 
     if (videoMeta) {
       payload.videoTrimStart = videoMeta.trimStart;
-      payload.videoTrimEnd   = videoMeta.trimEnd;
+      payload.videoTrimEnd = videoMeta.trimEnd;
     }
 
     const enc = await E2EE.encryptPayload(db, currentUser, currentChatId, payload);
 
-    // 4. Write message to Firestore
     await addDoc(collection(db, "conversations", currentChatId, "messages"), {
       senderId: currentUser.uid,
       senderName: currentUser.displayName || "User",
@@ -7685,14 +7677,11 @@ async function executeEncryptedMediaSend(file, kind, caption, isViewOnce, videoM
       type: kind,
       iv: enc.iv,
       ciphertext: enc.ciphertext,
-      expireAt: Timestamp.fromMillis(
-        Date.now() + (currentConvData.timer || MESSAGE_TTL_MS)
-      ),
+      expireAt: Timestamp.fromMillis(Date.now() + (currentConvData.timer || MESSAGE_TTL_MS)),
       reactions: {},
-      clientTs: Date.now(),
+      clientTs: Date.now()
     });
 
-    // 5. Update conversation preview & unread counts
     const previewText = caption ? `${defaultLabel}: ${caption}` : defaultLabel;
     const updates = {
       lastMessage: previewText,
@@ -7701,7 +7690,7 @@ async function executeEncryptedMediaSend(file, kind, caption, isViewOnce, videoM
       lastMessageSenderName: currentUser.displayName || currentUser.username || "User",
       lastMessageTime: serverTimestamp(),
       updatedAt: serverTimestamp(),
-      clearedBy: arrayRemove(...(currentConvData.participants || [])),
+      clearedBy: arrayRemove(...(currentConvData.participants || []))
     };
     (currentConvData.participants || []).forEach(p => {
       if (p !== currentUser.uid) updates[`unreadCounts.${p}`] = increment(1);
@@ -7716,6 +7705,92 @@ async function executeEncryptedMediaSend(file, kind, caption, isViewOnce, videoM
   }
 }
 
+async function decodeE2EEMedia(container) {
+  if (!container) return;
+  const nodes = container.querySelectorAll("[data-e2ee-media], [data-audio-e2ee]");
+
+  for (const el of nodes) {
+    if (el.dataset.e2eeReady === "1") continue;
+    const url = el.dataset.url;
+    const keyB64 = el.dataset.keyB64;
+    const iv = el.dataset.iv;
+    if (!url || !keyB64 || !iv) continue;
+
+    el.dataset.e2eeReady = "1";
+
+    try {
+      let blobUrl = _decodedBlobs.get(url);
+
+      if (!blobUrl) {
+        const key = unb64(keyB64);
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const rawBytes = new Uint8Array(await res.arrayBuffer());
+        let cipherBytes = rawBytes;
+
+        let isBase64Text = rawBytes.length > 0 && rawBytes.length % 4 === 0;
+        const checkLen = Math.min(rawBytes.length, 64);
+        for (let i = 0; i < checkLen && isBase64Text; i++) {
+          const b = rawBytes[i];
+          const ok =
+            (b >= 65 && b <= 90) ||
+            (b >= 97 && b <= 122) ||
+            (b >= 48 && b <= 57) ||
+            b === 43 || b === 47 || b === 61 || b === 10 || b === 13;
+          if (!ok) isBase64Text = false;
+        }
+
+        if (isBase64Text) {
+          try {
+            const cleanB64 = new TextDecoder().decode(rawBytes).replace(/\s+/g, "");
+            cipherBytes = unb64(cleanB64);
+          } catch (_) {
+            cipherBytes = rawBytes;
+          }
+        }
+
+        const plain = await E2EE.decryptBytes(key, iv, cipherBytes);
+        const mime = el.dataset.mime
+          || (el.classList.contains("wa-voice-bubble") ? "audio/webm" : "image/jpeg");
+        const blob = new Blob([plain], { type: mime });
+        blobUrl = URL.createObjectURL(blob);
+        _decodedBlobs.set(url, blobUrl);
+      }
+
+      if (el.tagName === "IMG") {
+        el.src = blobUrl;
+        el.style.width = "240px";
+        el.style.height = "auto";
+        el.style.minHeight = "unset";
+        el.style.background = "transparent";
+      } else if (el.tagName === "VIDEO") {
+        el.src = blobUrl;
+        el.style.width = "260px";
+        el.style.minHeight = "160px";
+        el.load();
+      } else if (el.tagName === "AUDIO") {
+        el.src = blobUrl;
+      } else if (el.tagName === "A") {
+        el.href = blobUrl;
+        el.download = el.dataset.fileName
+          || el.textContent.replace(/^📄\s*/, "")
+          || "document";
+        el.removeAttribute("onclick");
+      } else if (el.classList.contains("wa-voice-bubble")) {
+        el.dataset.decryptedUrl = blobUrl;
+      }
+    } catch (err) {
+      el.dataset.e2eeReady = "0";
+      console.error("[E2EE media decode failed]", err);
+
+      const errBox = document.createElement("div");
+      errBox.style.cssText = "padding:10px 12px;font-size:12px;color:#fca5a5;background:rgba(0,0,0,0.25);border-radius:8px;min-width:180px;";
+      errBox.textContent = `🔒 Media failed to load (${err.message})`;
+      el.replaceWith(errBox);
+    }
+  }
+}
 
 // ═══════════════════════════════════════════════════════════════════════
 // SECURE DOCUMENT OPENER (FIXED)
