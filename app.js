@@ -12085,66 +12085,195 @@ const SWITCH_CAM_ICON = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M
 function showCallScreen(name, photo, status, callType = "voice") {
   document.getElementById("call-overlay")?.remove();
   const isVideo = callType === "video";
+  const isDesktop = !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 
   const overlay = document.createElement("div");
   overlay.id = "call-overlay";
-  overlay.className = "call-overlay" + (isVideo ? " video-mode" : "");
+  overlay.className = "call-overlay mofie-call-v2" + (isVideo ? " video-mode" : "");
+
+  const avatarMarkup = photo
+    ? `<img src="${escapeHtml(photo)}" alt="">`
+    : `<span>${escapeHtml((name || "?").slice(0, 1).toUpperCase())}</span>`;
 
   if (isVideo) {
     overlay.innerHTML = `
+      <div class="mc-top-bar">
+        <button class="mc-pill-btn" id="call-minimize-btn" title="Minimize to chat">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M19 13H5v-2h14v2z"/></svg>
+        </button>
+        <div class="mc-e2ee-pill">
+          <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+          <span>End-to-End Encrypted</span>
+        </div>
+        <div class="mc-signal-pill" id="call-signal-pill">HD</div>
+      </div>
+
       <div class="remote-video-placeholder" id="remote-placeholder">
-        <div class="call-avatar">
-          ${photo ? `<img src="${escapeHtml(photo)}" alt="">` : escapeHtml((name || "?").slice(0, 1).toUpperCase())}
+        <div class="mc-avatar-stage">
+          <div class="mc-pulse-ring"></div>
+          <div class="mc-pulse-ring delay"></div>
+          <div class="call-avatar">${avatarMarkup}</div>
         </div>
         <div class="call-name">${escapeHtml(name || "Video Call")}</div>
         <div class="call-status" id="call-status">${escapeHtml(status)}</div>
       </div>
+
       <video class="call-remote-video" id="remote-video" autoplay playsinline></video>
-      <div class="call-local-wrap">
+
+      <div class="call-local-wrap" id="local-pip-wrap">
         <video class="call-local-video" id="local-video" autoplay playsinline muted></video>
-        <div class="call-local-fallback" id="local-fallback">
-          ${photo ? `<img src="${escapeHtml(photo)}" alt="">` : escapeHtml((name || "?").slice(0, 1).toUpperCase())}
-        </div>
+        <div class="call-local-fallback" id="local-fallback">${avatarMarkup}</div>
       </div>
+
       <div class="call-info-overlay">
         <div class="call-name">${escapeHtml(name || "Video Call")}</div>
         <div class="call-status" id="call-status-top">${escapeHtml(status)}</div>
       </div>
-      <div class="call-actions">
-        <button class="call-btn mute" id="call-mute-btn" aria-label="Mute">${MIC_ICON}</button>
-        <button class="call-btn video-toggle active" id="call-video-btn" aria-label="Video">${VIDEO_ICON}</button>
-        <button class="call-btn switch-camera" id="call-switch-camera-btn" aria-label="Switch camera">${SWITCH_CAM_ICON}</button>
-        <button class="call-btn end" id="call-end-btn" aria-label="End call">
-          <svg viewBox="0 0 24 24"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08c-.18-.17-.29-.42-.29-.7 0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.7l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28-.79-.74-1.69-1.36-2.67-1.85-.33-.16-.56-.5-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/></svg>
-        </button>
+
+      <div class="mc-dock-wrap">
+        <div class="call-actions mc-glass-dock">
+          <div class="mc-btn-unit">
+            <button class="call-btn mute" id="call-mute-btn" aria-label="Mute">${MIC_ICON}</button>
+            <span>Mute</span>
+          </div>
+          <div class="mc-btn-unit">
+            <button class="call-btn video-toggle active" id="call-video-btn" aria-label="Camera">${VIDEO_ICON}</button>
+            <span>Camera</span>
+          </div>
+          <div class="mc-btn-unit">
+            <button class="call-btn switch-camera" id="call-switch-camera-btn" aria-label="Flip">${SWITCH_CAM_ICON}</button>
+            <span>Flip</span>
+          </div>
+          ${isDesktop ? `
+          <div class="mc-btn-unit">
+            <button class="call-btn" id="call-screenshare-btn" aria-label="Share Screen">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M20 18c1.1 0 1.99-.9 1.99-2L22 6c0-1.11-.9-2-2-2H4c-1.11 0-2 .89-2 2v10c0 1.1.89 2 2 2H0v2h24v-2h-4zM4 16V6h16v10.01H4zm9-6.87c-3.89.54-5.44 3.2-6 5.87 1.39-1.87 3.22-2.72 6-2.72v2.19l4-3.74L13 7v2.13z"/></svg>
+            </button>
+            <span>Share</span>
+          </div>` : ""}
+          <div class="mc-btn-unit">
+            <button class="call-btn end" id="call-end-btn" aria-label="End call">
+              <svg viewBox="0 0 24 24"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08c-.18-.17-.29-.42-.29-.7 0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.7l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28-.79-.74-1.69-1.36-2.67-1.85-.33-.16-.56-.5-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/></svg>
+            </button>
+            <span>End</span>
+          </div>
+        </div>
       </div>`;
   } else {
     overlay.innerHTML = `
-      <div class="call-avatar">
-        ${photo ? `<img src="${escapeHtml(photo)}" alt="">` : escapeHtml((name || "?").slice(0, 1).toUpperCase())}
+      <div class="mc-ambient-bg" ${photo ? `style="background-image:url('${escapeHtml(photo)}')"` : ""}></div>
+
+      <div class="mc-top-bar">
+        <button class="mc-pill-btn" id="call-minimize-btn" title="Minimize to chat">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M19 13H5v-2h14v2z"/></svg>
+        </button>
+        <div class="mc-e2ee-pill">
+          <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+          <span>End-to-End Encrypted</span>
+        </div>
+        <div class="mc-signal-pill" id="call-signal-pill">HD Voice</div>
       </div>
-      <div class="call-name">${escapeHtml(name || "Call")}</div>
-      <div class="call-status" id="call-status">${escapeHtml(status)}</div>
-      <div class="call-actions">
-        <button class="call-btn mute" id="call-mute-btn" aria-label="Mute">${MIC_ICON}</button>
-        <button class="call-btn speaker ${isSpeakerOn ? "active" : ""}" id="call-speaker-btn" aria-label="Speaker">
-          ${isSpeakerOn ? SPEAKER_ICON : SPEAKER_OFF_ICON}
-        </button>
-        <button class="call-btn end" id="call-end-btn" aria-label="End call">
-          <svg viewBox="0 0 24 24"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08c-.18-.17-.29-.42-.29-.7 0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.7l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28-.79-.74-1.69-1.36-2.67-1.85-.33-.16-.56-.5-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/></svg>
-        </button>
+
+      <div class="mc-voice-center">
+        <div class="mc-avatar-stage">
+          <div class="mc-pulse-ring"></div>
+          <div class="mc-pulse-ring delay"></div>
+          <div class="call-avatar">${avatarMarkup}</div>
+        </div>
+        <div class="call-name">${escapeHtml(name || "Voice Call")}</div>
+        <div class="call-status" id="call-status">${escapeHtml(status)}</div>
+        <div class="mc-wave-bars">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+      </div>
+
+      <div class="mc-dock-wrap">
+        <div class="call-actions mc-glass-dock">
+          <div class="mc-btn-unit">
+            <button class="call-btn mute" id="call-mute-btn" aria-label="Mute">${MIC_ICON}</button>
+            <span>Mute</span>
+          </div>
+          <div class="mc-btn-unit">
+            <button class="call-btn speaker ${isSpeakerOn ? "active" : ""}" id="call-speaker-btn" aria-label="Speaker">
+              ${isSpeakerOn ? SPEAKER_ICON : SPEAKER_OFF_ICON}
+            </button>
+            <span>Speaker</span>
+          </div>
+          <div class="mc-btn-unit">
+            <button class="call-btn" id="call-upgrade-video-btn" aria-label="Video Call">${VIDEO_ICON}</button>
+            <span>Video</span>
+          </div>
+          <div class="mc-btn-unit">
+            <button class="call-btn end" id="call-end-btn" aria-label="End call">
+              <svg viewBox="0 0 24 24"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08c-.18-.17-.29-.42-.29-.7 0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.7l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28-.79-.74-1.69-1.36-2.67-1.85-.33-.16-.56-.5-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/></svg>
+            </button>
+            <span>End</span>
+          </div>
+        </div>
       </div>`;
   }
+
   document.body.appendChild(overlay);
+
+  // Minimize to floating pill so user can text while calling
+  overlay.querySelector("#call-minimize-btn")?.addEventListener("click", () => {
+    overlay.style.display = "none";
+    let mini = document.getElementById("mofie-call-mini-pill");
+    if (!mini) {
+      mini = document.createElement("div");
+      mini.id = "mofie-call-mini-pill";
+      mini.innerHTML = `<span class="mc-mini-dot"></span><span>${escapeHtml(name || "In Call")} · Tap to return</span>`;
+      document.body.appendChild(mini);
+      mini.onclick = () => {
+        overlay.style.display = "flex";
+        mini.remove();
+      };
+    }
+  });
 
   if (isVideo) {
     attachLocalVideo();
-    overlay.querySelector("#call-video-btn").onclick        = toggleVideo;
+    overlay.querySelector("#call-video-btn").onclick = toggleVideo;
     overlay.querySelector("#call-switch-camera-btn").onclick = switchCamera;
+
+    // Desktop Screen Sharing
+    overlay.querySelector("#call-screenshare-btn")?.addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      try {
+        const screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+        const screenTrack = screenStream.getVideoTracks()[0];
+        const sender = peerConnection?.getSenders().find(s => s.track?.kind === "video");
+        if (sender) await sender.replaceTrack(screenTrack);
+        const localVid = document.getElementById("local-video");
+        if (localVid) { localVid.srcObject = screenStream; localVid.style.transform = "none"; }
+        btn.classList.add("active");
+        showToast("Sharing screen");
+        screenTrack.onended = async () => {
+          btn.classList.remove("active");
+          const camTrack = localStream?.getVideoTracks()[0];
+          if (camTrack && sender) await sender.replaceTrack(camTrack);
+          attachLocalVideo();
+        };
+      } catch (_) {
+        showToast("Screen share cancelled");
+      }
+    });
   } else {
     overlay.querySelector("#call-speaker-btn").onclick = toggleSpeaker;
+    overlay.querySelector("#call-upgrade-video-btn")?.addEventListener("click", async () => {
+      if (!currentCallData) return;
+      const otherUid = currentCallRole === "caller" ? currentCallData.calleeId : currentCallData.callerId;
+      const otherName = currentCallRole === "caller" ? currentCallData.calleeName : currentCallData.callerName;
+      const otherPhoto = currentCallRole === "caller" ? currentCallData.calleePhoto : currentCallData.callerPhoto;
+      await endCall("upgrading");
+      setTimeout(() => window.startVideoCall(otherUid, otherName, otherPhoto), 300);
+    });
   }
-  overlay.querySelector("#call-end-btn").onclick  = () => endCall("hungup");
+
+  overlay.querySelector("#call-end-btn").onclick = () => {
+    document.getElementById("mofie-call-mini-pill")?.remove();
+    endCall("hungup");
+  };
   overlay.querySelector("#call-mute-btn").onclick = toggleCallMute;
 }
 
