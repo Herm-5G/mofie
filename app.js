@@ -2367,7 +2367,8 @@ function injectAIAssistant() {
         <div class="ai-eye right"></div>
       </div>
     </div>`;
-  document.body.appendChild(fab);
+ (document.querySelector(".app-container") || document.body).appendChild(fab);
+
 
   // ── Chat window ─────────────────────────────────────────────────────
   const chatWin = document.createElement("div");
