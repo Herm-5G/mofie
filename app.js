@@ -7590,9 +7590,25 @@ function openMediaPreviewStudio(file, kind) {
   };
 }
 
-// ═══════════════════════════════════════════════════════════════════════
-// ACTUAL UPLOAD LOGIC (FIXED FOR CLOUDINARY)
-// ═══════════════════════════════════════════════════════════════════════
+// ── Helpers (add once, near E2EE helpers) ───────────────────────────────
+function toUint8Array(input) {
+  if (input instanceof Uint8Array) return input;
+  if (input instanceof ArrayBuffer) return new Uint8Array(input);
+  if (typeof input === "string") {
+    // assume base64
+    try { return Uint8Array.from(atob(input), c => c.charCodeAt(0)); }
+    catch { return new Uint8Array(0); }
+  }
+  return new Uint8Array(input);
+}
+
+function bytesToBase64(bytes) {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary);
+}
+
+// ── Fixed send function ─────────────────────────────────────────────────
 async function executeEncryptedMediaSend(file, kind, caption, isViewOnce, videoMeta = null) {
   try {
     if (file.size > 50 * 1024 * 1024) {
@@ -7605,18 +7621,25 @@ async function executeEncryptedMediaSend(file, kind, caption, isViewOnce, videoM
     const fileBytes = new Uint8Array(await file.arrayBuffer());
     const { iv: fileIv, ciphertext, key: fileKey } = await E2EE.encryptBytes(fileBytes);
 
+    // ✅ Normalize to Uint8Array (defensive — handles Uint8Array/ArrayBuffer/base64)
+    const ivBytes  = toUint8Array(fileIv);
+    const keyBytes = toUint8Array(fileKey);
+
     showToast("Uploading...");
 
-    // 2. Upload raw encrypted binary consistently (matches sendVoiceNote & decodeE2EEMedia)
-    const encFile = new File([ciphertext], `${Date.now()}.enc`, { type: "application/octet-stream" });
+    // 2. Upload encrypted binary
+    const encFile = new File([ciphertext], `${Date.now()}.enc`, {
+      type: "application/octet-stream",
+    });
     const formData = new FormData();
     formData.append("file", encFile);
     formData.append("upload_preset", "Ehdra_Preset");
     formData.append("raw", "true");
+    formData.append("resource_type", "raw"); // belt-and-braces for the proxy
 
     const uploadRes = await fetch(`${AI_PROXY_URL}/upload`, {
       method: "POST",
-      body: formData
+      body: formData,
     });
 
     if (!uploadRes.ok) {
@@ -7628,32 +7651,40 @@ async function executeEncryptedMediaSend(file, kind, caption, isViewOnce, videoM
     const mediaUrl = uploadData.secure_url || uploadData.url;
     if (!mediaUrl) throw new Error("Upload returned no URL");
 
-    // 3. Encrypt metadata payload for Firestore
+    // 3. Build metadata payload — ALL fields must be JSON-safe
     const defaultLabel = {
       image: "📷 Photo",
       audio: "🎵 Audio",
       video: "🎬 Video",
-      document: "📄 Document"
+      document: "📄 Document",
     }[kind] || "📎 Attachment";
 
     const payload = {
       text: caption || defaultLabel,
       mediaUrl,
-      fileIv,
-      fileKeyB64: btoa(String.fromCharCode(...fileKey)),
+
+      // ⚠️ THE FIX: Uint8Array is NOT JSON-safe — convert to plain array.
+      // Receiver should do: new Uint8Array(payload.fileIv)
+      fileIv: Array.from(ivBytes),
+
+      // base64 variants kept for forward-compat / easier debugging
+      fileIvB64:  bytesToBase64(ivBytes),
+      fileKeyB64: bytesToBase64(keyBytes),
+
       mimeType: file.type || "application/octet-stream",
-      fileName: kind === "document" ? file.name : null,
-      isViewOnce: !!isViewOnce
+      fileName: file.name || null,
+      fileSize: file.size,
+      isViewOnce: !!isViewOnce,
     };
 
     if (videoMeta) {
       payload.videoTrimStart = videoMeta.trimStart;
-      payload.videoTrimEnd = videoMeta.trimEnd;
+      payload.videoTrimEnd   = videoMeta.trimEnd;
     }
 
     const enc = await E2EE.encryptPayload(db, currentUser, currentChatId, payload);
 
-    // 4. Write to Firestore
+    // 4. Write message to Firestore
     await addDoc(collection(db, "conversations", currentChatId, "messages"), {
       senderId: currentUser.uid,
       senderName: currentUser.displayName || "User",
@@ -7661,9 +7692,11 @@ async function executeEncryptedMediaSend(file, kind, caption, isViewOnce, videoM
       type: kind,
       iv: enc.iv,
       ciphertext: enc.ciphertext,
-      expireAt: Timestamp.fromMillis(Date.now() + (currentConvData.timer || MESSAGE_TTL_MS)),
+      expireAt: Timestamp.fromMillis(
+        Date.now() + (currentConvData.timer || MESSAGE_TTL_MS)
+      ),
       reactions: {},
-      clientTs: Date.now()
+      clientTs: Date.now(),
     });
 
     // 5. Update conversation preview & unread counts
@@ -7675,7 +7708,7 @@ async function executeEncryptedMediaSend(file, kind, caption, isViewOnce, videoM
       lastMessageSenderName: currentUser.displayName || currentUser.username || "User",
       lastMessageTime: serverTimestamp(),
       updatedAt: serverTimestamp(),
-      clearedBy: arrayRemove(...(currentConvData.participants || []))
+      clearedBy: arrayRemove(...(currentConvData.participants || [])),
     };
     (currentConvData.participants || []).forEach(p => {
       if (p !== currentUser.uid) updates[`unreadCounts.${p}`] = increment(1);
