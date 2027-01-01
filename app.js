@@ -12594,40 +12594,62 @@ async function toggleSpeaker() {
 
 function startCallTimer() {
   if (callTimerInterval) clearInterval(callTimerInterval);
-  const el = document.getElementById("call-status");
   callTimerInterval = setInterval(() => {
-    if (!callStartTime || !el) return;
+    if (!callStartTime) return;
     const s = Math.floor((Date.now() - callStartTime) / 1000);
-    el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    const formatted = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    const el = document.getElementById("call-status");
+    const topEl = document.getElementById("call-status-top");
+    if (el) el.textContent = formatted;
+    if (topEl) topEl.textContent = formatted;
   }, 500);
 }
-
 
 function showIncomingCall(callId, data) {
   document.getElementById("incoming-call-overlay")?.remove();
   const isVideo = data.callType === "video";
+  const avatarMarkup = data.callerPhoto
+    ? `<img src="${escapeHtml(data.callerPhoto)}" alt="">`
+    : `<span>${escapeHtml((data.callerName || "?")[0].toUpperCase())}</span>`;
 
   const overlay = document.createElement("div");
   overlay.id = "incoming-call-overlay";
-  overlay.className = "call-overlay";
+  overlay.className = "call-overlay mofie-call-v2";
   overlay.innerHTML = `
-    <div style="font-size:13px;color:rgba(255,255,255,0.65);margin-bottom:16px;letter-spacing:2px;text-transform:uppercase">
-      Incoming ${isVideo ? "video" : "voice"} call
+    <div class="mc-ambient-bg" ${data.callerPhoto ? `style="background-image:url('${escapeHtml(data.callerPhoto)}')"` : ""}></div>
+
+    <div class="mc-top-bar" style="justify-content:center;">
+      <div class="mc-e2ee-pill">
+        <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+        <span>Mofie ${isVideo ? "Video" : "Voice"} Call</span>
+      </div>
     </div>
-    <div class="call-avatar">
-      ${data.callerPhoto
-        ? `<img src="${escapeHtml(data.callerPhoto)}" alt="">`
-        : escapeHtml((data.callerName || "?")[0].toUpperCase())}
+
+    <div class="mc-voice-center">
+      <div class="mc-avatar-stage">
+        <div class="mc-pulse-ring"></div>
+        <div class="mc-pulse-ring delay"></div>
+        <div class="call-avatar">${avatarMarkup}</div>
+      </div>
+      <div class="call-name">${escapeHtml(data.callerName || "Unknown")}</div>
+      <div class="call-status">Incoming ${isVideo ? "video" : "voice"} call…</div>
     </div>
-    <div class="call-name">${escapeHtml(data.callerName || "Unknown")}</div>
-    <div class="call-status">${isVideo ? "Video Call" : "Voice Call"}</div>
-    <div class="call-actions">
-      <button class="call-btn decline" id="incoming-decline" aria-label="Decline">
-        <svg viewBox="0 0 24 24"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08c-.18-.17-.29-.42-.29-.7 0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.7l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28-.79-.74-1.69-1.36-2.67-1.85-.33-.16-.56-.5-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/></svg>
-      </button>
-      <button class="call-btn accept" id="incoming-accept" aria-label="Accept">
-        ${isVideo ? VIDEO_ICON : `<svg viewBox="0 0 24 24"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>`}
-      </button>
+
+    <div class="mc-dock-wrap">
+      <div class="call-actions mc-glass-dock incoming-dock">
+        <div class="mc-btn-unit">
+          <button class="call-btn decline" id="incoming-decline" aria-label="Decline">
+            <svg viewBox="0 0 24 24"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08c-.18-.17-.29-.42-.29-.7 0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.7l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.11-.7-.28-.79-.74-1.69-1.36-2.67-1.85-.33-.16-.56-.5-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/></svg>
+          </button>
+          <span>Decline</span>
+        </div>
+        <div class="mc-btn-unit">
+          <button class="call-btn accept mc-accept-bounce" id="incoming-accept" aria-label="Accept">
+            ${isVideo ? VIDEO_ICON : `<svg viewBox="0 0 24 24"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>`}
+          </button>
+          <span>Accept</span>
+        </div>
+      </div>
     </div>`;
   document.body.appendChild(overlay);
 
