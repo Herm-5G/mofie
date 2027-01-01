@@ -600,3 +600,71 @@
   align-self: flex-end !important; /* Pushes the time to the right */
   float: none !important; /* Removes the float so it stacks neatly */
 }
+/* ═══════════════════════════════════════════════════════════════════════
+   FINAL FAB STACKING & MEDIA VIEWER Z-INDEX FIX
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* 1. Hide AI button whenever full-screen Media Viewer, Status Viewer, or Modals are open */
+body:has(.media-viewer) .ai-fab-container,
+body:has(.status-viewer-overlay) .ai-fab-container,
+body:has(.modal-overlay) .ai-fab-container,
+body:has(.contact-picker-overlay) .ai-fab-container {
+  display: none !important;
+}
+
+/* 2. Raise Media Viewer above all floating buttons */
+.media-viewer {
+  z-index: 100000 !important;
+}
+
+/* 3. Mobile (< 768px): Stack AI button cleanly 16px above New Chat button */
+@media (max-width: 767px) {
+  #new-chat-fab {
+    position: fixed !important;
+    right: 20px !important;
+    left: auto !important;
+    bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+    width: 50px !important;
+    height: 50px !important;
+    padding: 0 !important;
+    font-size: 0 !important;
+    z-index: 90 !important;
+  }
+
+  .ai-fab-container {
+    position: fixed !important;
+    right: 22px !important;
+    left: auto !important;
+    bottom: calc(152px + env(safe-area-inset-bottom, 0px)) !important;
+    width: 46px !important;
+    height: 46px !important;
+    z-index: 90 !important;
+  }
+}
+
+/* 4. Tablet & Desktop (>= 768px): Align both inside the 380px left sidebar without overlapping */
+@media (min-width: 768px) {
+  #new-chat-fab,
+  .app-container.chat-open #new-chat-fab {
+    position: absolute !important;
+    left: 314px !important;
+    right: auto !important;
+    bottom: 84px !important;
+    width: 48px !important;
+    height: 48px !important;
+    padding: 0 !important;
+    font-size: 0 !important;
+    z-index: 90 !important;
+  }
+
+  .ai-fab-container,
+  .app-container.chat-open .ai-fab-container {
+    position: absolute !important;
+    left: 315px !important;
+    right: auto !important;
+    bottom: 146px !important;
+    width: 46px !important;
+    height: 46px !important;
+    z-index: 90 !important;
+  }
+}
