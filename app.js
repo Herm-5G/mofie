@@ -12069,6 +12069,8 @@ const SWITCH_CAM_ICON = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M
 // ══════════════════════════════════════════════════════════════════════════
 function showCallScreen(name, photo, status, callType = "voice") {
   document.getElementById("call-overlay")?.remove();
+  document.getElementById("mofie-call-mini-pill")?.remove();
+
   const isVideo = callType === "video";
   const isDesktop = !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 
@@ -12083,7 +12085,7 @@ function showCallScreen(name, photo, status, callType = "voice") {
   if (isVideo) {
     overlay.innerHTML = `
       <div class="mc-top-bar">
-        <button class="mc-pill-btn" id="call-minimize-btn" title="Minimize to chat">
+        <button class="mc-pill-btn" id="call-minimize-btn" title="Minimize to chat" aria-label="Minimize call">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M19 13H5v-2h14v2z"/></svg>
         </button>
         <div class="mc-e2ee-pill">
@@ -12149,7 +12151,7 @@ function showCallScreen(name, photo, status, callType = "voice") {
       <div class="mc-ambient-bg" ${photo ? `style="background-image:url('${escapeHtml(photo)}')"` : ""}></div>
 
       <div class="mc-top-bar">
-        <button class="mc-pill-btn" id="call-minimize-btn" title="Minimize to chat">
+        <button class="mc-pill-btn" id="call-minimize-btn" title="Minimize to chat" aria-label="Minimize call">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M19 13H5v-2h14v2z"/></svg>
         </button>
         <div class="mc-e2ee-pill">
@@ -12200,17 +12202,17 @@ function showCallScreen(name, photo, status, callType = "voice") {
 
   document.body.appendChild(overlay);
 
-  // Minimize to floating pill so user can text while calling
+  // Minimize to floating pill so user can text freely while calling
   overlay.querySelector("#call-minimize-btn")?.addEventListener("click", () => {
-    overlay.style.display = "none";
+    overlay.classList.add("minimized");
     let mini = document.getElementById("mofie-call-mini-pill");
     if (!mini) {
       mini = document.createElement("div");
       mini.id = "mofie-call-mini-pill";
-      mini.innerHTML = `<span class="mc-mini-dot"></span><span>${escapeHtml(name || "In Call")} · Tap to return</span>`;
+      mini.innerHTML = `<span class="mc-mini-dot"></span><span id="mc-mini-label">${escapeHtml(name || "In Call")} · Tap to return</span>`;
       document.body.appendChild(mini);
       mini.onclick = () => {
-        overlay.style.display = "flex";
+        overlay.classList.remove("minimized");
         mini.remove();
       };
     }
@@ -12221,7 +12223,6 @@ function showCallScreen(name, photo, status, callType = "voice") {
     overlay.querySelector("#call-video-btn").onclick = toggleVideo;
     overlay.querySelector("#call-switch-camera-btn").onclick = switchCamera;
 
-    // Desktop Screen Sharing
     overlay.querySelector("#call-screenshare-btn")?.addEventListener("click", async (e) => {
       const btn = e.currentTarget;
       try {
@@ -12250,15 +12251,12 @@ function showCallScreen(name, photo, status, callType = "voice") {
       const otherUid = currentCallRole === "caller" ? currentCallData.calleeId : currentCallData.callerId;
       const otherName = currentCallRole === "caller" ? currentCallData.calleeName : currentCallData.callerName;
       const otherPhoto = currentCallRole === "caller" ? currentCallData.calleePhoto : currentCallData.callerPhoto;
-      await endCall("upgrading");
+      endCall("upgrading");
       setTimeout(() => window.startVideoCall(otherUid, otherName, otherPhoto), 300);
     });
   }
 
-  overlay.querySelector("#call-end-btn").onclick = () => {
-    document.getElementById("mofie-call-mini-pill")?.remove();
-    endCall("hungup");
-  };
+  overlay.querySelector("#call-end-btn").onclick = () => endCall("hungup");
   overlay.querySelector("#call-mute-btn").onclick = toggleCallMute;
 }
 
