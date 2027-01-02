@@ -12583,10 +12583,19 @@ function startCallTimer() {
     if (!callStartTime) return;
     const s = Math.floor((Date.now() - callStartTime) / 1000);
     const formatted = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+
     const el = document.getElementById("call-status");
     const topEl = document.getElementById("call-status-top");
+    const miniEl = document.getElementById("mc-mini-label");
+
     if (el) el.textContent = formatted;
     if (topEl) topEl.textContent = formatted;
+    if (miniEl) {
+      const peerName = currentCallRole === "caller"
+        ? (currentCallData?.calleeName || "In Call")
+        : (currentCallData?.callerName || "In Call");
+      miniEl.textContent = `${peerName} · ${formatted}`;
+    }
   }, 500);
 }
 
